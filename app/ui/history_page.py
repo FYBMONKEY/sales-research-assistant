@@ -7,17 +7,20 @@ from typing import Callable
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QHeaderView,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
-    QVBoxLayout,
+    QSizePolicy,
     QWidget,
 )
 
 from app.config import AppSettings
-from app.ui.widgets import page_header, panel
+from app.ui.styles import TABLE_ROW_HEIGHT
+from app.ui.widgets import page_header, panel, scroll_page, section_header
 
 
 class HistoryPage(QWidget):
@@ -27,29 +30,37 @@ class HistoryPage(QWidget):
         self._build_ui()
 
     def _build_ui(self) -> None:
-        root = QVBoxLayout(self)
-        root.setContentsMargins(28, 24, 28, 24)
-        root.setSpacing(14)
+        root = scroll_page(self)
         header_row = QHBoxLayout()
+        header_row.setSpacing(16)
         header_row.addWidget(page_header("历史记录", "读取输出目录中已经生成的报告，可直接打开 HTML 或所在文件夹。"), 1)
         refresh_button = QPushButton("刷新")
         refresh_button.clicked.connect(self.refresh)
         header_row.addWidget(refresh_button)
         root.addLayout(header_row)
-        table_panel, box = panel()
+        table_panel, box = panel(surface=False)
+        box.addWidget(section_header("报告列表"))
         self.summary = QLabel("")
         self.summary.setObjectName("pageSubtitle")
+        self.summary.setWordWrap(True)
+        self.summary.setMinimumWidth(0)
+        self.summary.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         box.addWidget(self.summary)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(["公司", "负责人", "行业", "调研时间", "报告位置"])
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
-        self.table.setColumnWidth(0, 280)
-        self.table.setColumnWidth(1, 100)
-        self.table.setColumnWidth(2, 130)
-        self.table.setColumnWidth(3, 155)
-        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setShowGrid(False)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.verticalHeader().setDefaultSectionSize(TABLE_ROW_HEIGHT)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
         self.table.cellDoubleClicked.connect(self.open_row)
         box.addWidget(self.table)
         actions = QHBoxLayout()

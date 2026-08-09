@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -9,6 +8,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QStackedWidget,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -18,6 +18,7 @@ from app.ui.batch_page import BatchResearchPage
 from app.ui.history_page import HistoryPage
 from app.ui.settings_page import SettingsPage
 from app.ui.single_page import SingleResearchPage
+from app.ui.styles import SIDEBAR_WIDTH
 
 
 class MainWindow(QMainWindow):
@@ -26,7 +27,7 @@ class MainWindow(QMainWindow):
         self.store = SettingsStore()
         self.setWindowTitle(APP_NAME)
         self.resize(1220, 820)
-        self.setMinimumSize(980, 680)
+        self.setMinimumSize(860, 600)
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -37,10 +38,11 @@ class MainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(224)
+        sidebar.setFixedWidth(SIDEBAR_WIDTH)
         nav = QVBoxLayout(sidebar)
-        nav.setContentsMargins(16, 20, 16, 18)
-        brand = QLabel(APP_NAME)
+        nav.setContentsMargins(14, 22, 14, 16)
+        nav.setSpacing(2)
+        brand = QLabel("电销客户调研\n与话术助手")
         brand.setObjectName("brand")
         brand.setWordWrap(True)
         nav.addWidget(brand)
@@ -65,10 +67,11 @@ class MainWindow(QMainWindow):
             nav.addWidget(button)
         nav.addStretch()
         version = QLabel("v0.1 · 本地桌面版")
-        version.setStyleSheet("color:#7f8b84;font-size:11px;padding:8px;")
+        version.setObjectName("versionLabel")
         nav.addWidget(version)
 
         self.stack = QStackedWidget()
+        self.stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         settings_provider = self.store.load
         self.single_page = SingleResearchPage(settings_provider)
         self.batch_page = BatchResearchPage(settings_provider)

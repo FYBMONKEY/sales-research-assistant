@@ -3,180 +3,463 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ report.company_name }}｜客户调研报告</title>
+  <title>{{ report.company_name }}｜客户调研与电话作战报告</title>
   <style>
-    :root { --paper:#f7f6f2; --surface:#fff; --ink:#202523; --muted:#68716c; --line:#dcded9; --accent:#356a57; --accent-soft:#e8f0eb; --warn:#986b28; }
+    :root {
+      --paper:#f6f6f3; --surface:#ffffff; --surface-soft:#fafaf8;
+      --ink:#252a27; --muted:#68716c; --faint:#909893;
+      --line:#dfe2de; --line-strong:#cdd2cd;
+      --accent:#356451; --accent-dark:#294f40; --accent-soft:#eaf0ec;
+      --warm:#8a662c; --warm-soft:#f5f0e7; --danger:#944b43;
+      --shadow:0 1px 2px rgba(30,38,33,.04);
+    }
     * { box-sizing:border-box; }
     html { scroll-behavior:smooth; }
-    body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.72 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif; text-rendering:optimizeLegibility; }
     a { color:var(--accent); text-decoration:none; }
-    a:hover { text-decoration:underline; }
-    .topbar { position:sticky; top:0; z-index:10; border-bottom:1px solid var(--line); background:rgba(247,246,242,.97); }
-    .nav { max-width:1120px; margin:auto; display:flex; gap:22px; padding:10px 28px; overflow:auto; white-space:nowrap; font-size:12px; }
-    .nav a { color:#4b5550; }
-    main { max-width:1120px; margin:0 auto; padding:36px 28px 72px; }
-    header { padding-bottom:26px; border-bottom:2px solid var(--ink); }
-    .eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.12em; }
-    h1 { margin:7px 0 15px; font-size:30px; line-height:1.25; font-weight:680; }
-    .meta { display:flex; flex-wrap:wrap; gap:8px 26px; color:var(--muted); font-size:13px; }
-    section { scroll-margin-top:55px; padding:32px 0; border-bottom:1px solid var(--line); }
-    .section-title { display:grid; grid-template-columns:42px 1fr; gap:12px; align-items:start; margin-bottom:22px; }
-    .section-no { color:var(--accent); font:600 13px/1.5 ui-monospace,monospace; padding-top:4px; }
-    h2 { margin:0; font-size:21px; line-height:1.35; }
-    h3 { margin:22px 0 9px; font-size:15px; }
+    a:hover { color:var(--accent-dark); text-decoration:underline; }
+    .evidence-link { color:inherit; text-decoration-line:underline; text-decoration-color:rgba(47,101,78,.28); text-decoration-thickness:1px; text-underline-offset:3px; }
+    .evidence-link:hover { color:var(--accent-dark); text-decoration-color:var(--accent); }
+    button { font:inherit; }
+
+    .topbar { position:sticky; top:0; z-index:30; border-bottom:1px solid rgba(205,210,205,.86); background:rgba(246,246,243,.96); backdrop-filter:blur(10px); }
+    .nav { max-width:1280px; margin:auto; display:flex; align-items:center; gap:5px; padding:8px 30px; overflow-x:auto; scrollbar-width:none; white-space:nowrap; }
+    .nav::-webkit-scrollbar { display:none; }
+    .nav-mark { margin-right:12px; color:var(--ink); font-size:12px; font-weight:700; letter-spacing:.06em; }
+    .nav a { padding:6px 10px; border-radius:4px; color:var(--muted); font-size:12px; font-weight:500; text-decoration:none; }
+    .nav a:hover, .nav a.active { background:var(--accent-soft); color:var(--accent-dark); }
+
+    main { max-width:1280px; margin:0 auto; padding:42px 30px 88px; }
+    .report-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:end; padding-bottom:28px; border-bottom:1px solid var(--line-strong); }
+    .eyebrow { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { max-width:900px; margin:8px 0 14px; font-size:34px; line-height:1.25; letter-spacing:-.025em; font-weight:700; }
+    .meta { display:flex; flex-wrap:wrap; gap:7px 20px; color:var(--muted); font-size:12px; }
+    .report-stamp { min-width:148px; padding:12px 14px; border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow); }
+    .stamp-label { color:var(--faint); font-size:10px; letter-spacing:.08em; }
+    .stamp-value { margin-top:3px; font-size:13px; font-weight:600; }
+
+    section { scroll-margin-top:60px; padding:54px 0; border-bottom:1px solid var(--line); }
+    .section-title { display:grid; grid-template-columns:42px minmax(0,1fr) auto; gap:14px; align-items:baseline; margin-bottom:28px; }
+    .section-no { color:var(--accent); font:700 12px/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace; letter-spacing:.04em; }
+    h2 { margin:0; font-size:25px; line-height:1.3; letter-spacing:-.015em; }
+    .section-hint { color:var(--faint); font-size:12px; }
+    h3 { margin:0 0 10px; font-size:15px; line-height:1.45; }
     p { margin:7px 0; }
-    .lead { max-width:860px; font-size:18px; line-height:1.65; }
-    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 34px; }
-    .fact-row { display:grid; grid-template-columns:120px 1fr; gap:15px; padding:10px 0; border-top:1px solid #ecece8; }
-    .fact-row:first-child { border-top:0; }
-    .label { color:var(--muted); font-size:12px; padding-top:2px; }
-    ul { margin:5px 0 12px; padding-left:20px; }
-    li { margin:5px 0; }
-    .cite { margin-left:3px; font-size:11px; font-weight:700; vertical-align:super; }
-    .judgement { margin:18px 0; border-left:3px solid var(--accent); padding:12px 16px; background:var(--accent-soft); }
+    ul, ol { margin:0; padding-left:1.35em; }
+    li { margin:7px 0; }
+    .unknown { color:var(--faint); }
+    .footer-note { margin-top:22px; color:var(--muted); font-size:12px; }
+    .source-cites { display:inline-block; margin-left:5px; white-space:nowrap; color:var(--accent); font-size:.7em; font-weight:700; line-height:1; vertical-align:super; letter-spacing:.01em; }
+    .source-cites a { color:inherit; }
+
+    /* Executive brief */
+    .brief { padding-top:34px; }
+    .brief-shell { overflow:hidden; border:1px solid var(--line-strong); background:var(--surface); box-shadow:var(--shadow); }
+    .brief-lead { display:grid; grid-template-columns:150px minmax(0,1fr); gap:24px; padding:24px 26px; border-bottom:1px solid var(--line); background:linear-gradient(90deg,var(--accent-soft),#f8faf8 52%,var(--surface)); }
+    .brief-kicker { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.06em; }
+    .brief-sentence { max-width:900px; font-size:20px; line-height:1.6; font-weight:600; }
+    .brief-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .brief-item { min-width:0; padding:20px 24px 22px; border-right:1px solid var(--line); }
+    .brief-item:last-child { border-right:0; }
+    .brief-label { margin-bottom:7px; color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.05em; }
+    .brief-value { font-size:14px; line-height:1.7; }
+    .brief-value strong { font-size:16px; line-height:1.55; }
+
+    /* Company profile */
+    .profile-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--line); }
+    .profile-column { min-width:0; }
+    .profile-column:first-child { padding-right:34px; border-right:1px solid var(--line); }
+    .profile-column:last-child { padding-left:34px; }
+    .profile-group { padding:20px 0; border-bottom:1px solid #e9ebe8; }
+    .profile-group:last-child { border-bottom:0; }
+    .profile-label { margin-bottom:10px; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.05em; }
+    .evidence-list { display:grid; gap:7px; list-style:none; padding:0; }
+    .evidence-list li { position:relative; margin:0; padding-left:14px; }
+    .evidence-list li::before { content:""; position:absolute; left:0; top:.72em; width:4px; height:4px; border-radius:50%; background:#79837d; }
+
+    /* Stage */
+    .stage-grid { display:grid; grid-template-columns:minmax(0,5fr) minmax(320px,4fr); gap:42px; align-items:start; }
+    .status-list { border-top:1px solid var(--line); }
+    .status-row { display:grid; grid-template-columns:112px minmax(0,1fr); gap:20px; padding:16px 0; border-bottom:1px solid var(--line); }
+    .status-label { color:var(--muted); font-size:12px; padding-top:2px; }
+    .timeline-title { margin-bottom:15px; }
+    .timeline { position:relative; display:grid; gap:16px; padding-left:20px; }
+    .timeline::before { content:""; position:absolute; left:4px; top:7px; bottom:7px; width:1px; background:var(--line-strong); }
+    .timeline-item { position:relative; }
+    .timeline-item::before { content:""; position:absolute; left:-20px; top:.63em; width:7px; height:7px; border:2px solid var(--paper); border-radius:50%; background:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+    .judgement { margin-top:28px; border-left:3px solid var(--accent); padding:18px 22px; background:var(--accent-soft); }
     .judgement .tag { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.06em; }
-    .unknown { color:var(--muted); }
-    table { width:100%; border-collapse:collapse; margin:14px 0 24px; background:var(--surface); font-size:12px; }
-    th, td { border:1px solid var(--line); padding:10px 11px; text-align:left; vertical-align:top; min-width:130px; }
-    th { background:#efefeb; font-weight:650; }
-    .competitor { padding:16px 0; border-top:1px solid var(--line); }
-    .competitor h3 { margin:0 0 8px; }
-    .script-block { position:relative; margin:12px 0; padding:16px 76px 16px 18px; border:1px solid var(--line); background:var(--surface); }
-    .script-block strong { display:block; margin-bottom:7px; font-size:12px; color:var(--muted); }
-    button.copy { position:absolute; right:12px; top:12px; border:1px solid #c8ccc8; background:#f8f8f5; color:#3f4843; padding:5px 10px; border-radius:3px; cursor:pointer; font-size:12px; }
-    button.copy:hover { border-color:var(--accent); color:var(--accent); }
-    .source { display:grid; grid-template-columns:52px 1fr 180px; gap:14px; padding:13px 0; border-top:1px solid var(--line); }
-    .source-id { font:600 12px/1.6 ui-monospace,monospace; color:var(--accent); }
-    .source-title { font-weight:600; }
-    .source-notes { color:var(--muted); font-size:12px; }
-    .source-action { text-align:right; font-size:12px; overflow-wrap:anywhere; }
-    .footer-note { color:var(--muted); font-size:12px; margin-top:24px; }
-    @media (max-width:760px) { main{padding:24px 18px 50px}.grid{grid-template-columns:1fr}.fact-row{grid-template-columns:95px 1fr}.source{grid-template-columns:45px 1fr}.source-action{grid-column:2;text-align:left}table{display:block;overflow-x:auto} }
-    @media print { .topbar,button.copy{display:none} body{background:#fff} main{max-width:none;padding:0} section{break-inside:avoid} }
+    .judgement p { margin-top:7px; font-size:16px; line-height:1.75; }
+    details.disclosure { margin-top:18px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    details.disclosure summary { padding:13px 0; color:var(--muted); cursor:pointer; font-size:12px; font-weight:600; list-style:none; }
+    details.disclosure summary::-webkit-details-marker { display:none; }
+    details.disclosure summary::after { content:"展开"; float:right; color:var(--accent); font-weight:500; }
+    details.disclosure[open] summary::after { content:"收起"; }
+    .disclosure-body { padding:2px 0 16px; }
+
+    /* Competitors */
+    .competitor-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .competitor-card { display:flex; flex-direction:column; min-width:0; border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow); }
+    .competitor-head { padding:18px 19px 15px; border-bottom:1px solid var(--line); }
+    .competitor-index { color:var(--accent); font:700 10px/1 ui-monospace,monospace; }
+    .competitor-name { margin-top:8px; font-size:16px; font-weight:700; line-height:1.45; }
+    .competitor-body { display:grid; gap:16px; padding:17px 19px 19px; }
+    .mini-label { margin-bottom:5px; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.05em; }
+    .competitor-copy { font-size:13px; line-height:1.7; }
+    .confidence-row { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; }
+    .confidence-track { height:5px; overflow:hidden; border-radius:3px; background:#e5e8e5; }
+    .confidence-fill { width:var(--confidence); height:100%; border-radius:inherit; background:var(--accent); }
+    .confidence-value { color:var(--accent-dark); font:700 12px/1 ui-monospace,monospace; }
+
+    /* Comparison */
+    .section-tools { display:flex; justify-content:flex-end; margin:-8px 0 12px; }
+    .subtle-button { border:1px solid var(--line-strong); border-radius:4px; background:var(--surface); color:var(--muted); padding:6px 10px; cursor:pointer; font-size:11px; }
+    .subtle-button:hover { border-color:#aeb6b0; color:var(--ink); }
+    .comparison-wrap { max-width:100%; overflow:auto; border:1px solid var(--line-strong); background:var(--surface); }
+    .comparison-table { width:100%; min-width:1050px; border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:12px; line-height:1.65; }
+    .comparison-table th, .comparison-table td { padding:14px 15px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+    .comparison-table tr:last-child > * { border-bottom:0; }
+    .comparison-table tr > *:last-child { border-right:0; }
+    .comparison-table thead th { position:sticky; top:0; z-index:4; background:#eff1ee; font-weight:700; line-height:1.5; }
+    .comparison-table thead th:first-child { width:132px; left:0; z-index:6; }
+    .comparison-table tbody th { position:sticky; left:0; z-index:3; width:132px; background:#f3f4f1; font-weight:700; }
+    .comparison-table .target-col { background:#f1f6f3; }
+    .comparison-table thead .target-col { color:var(--accent-dark); background:#e6eee9; }
+    .cell-copy { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:4; }
+    .comparison-wrap.expanded .cell-copy { display:block; overflow:visible; }
+    .state-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:22px; }
+    .state-card { border-top:2px solid var(--accent); padding:14px 16px 16px; background:var(--surface); }
+    .state-card-name { margin-bottom:6px; font-size:12px; font-weight:700; }
+    .state-card-copy { color:#404743; font-size:13px; }
+
+    /* Landscape */
+    .insight-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--line); border-left:1px solid var(--line); }
+    .insight { min-width:0; padding:22px 24px 24px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); background:rgba(255,255,255,.46); }
+    .insight-label { display:flex; align-items:center; gap:9px; margin-bottom:13px; font-size:14px; font-weight:700; }
+    .insight-label::before { content:""; width:5px; height:16px; border-radius:2px; background:var(--accent); }
+    .insight:nth-child(3) .insight-label::before { background:var(--warm); }
+    .insight:nth-child(4) .insight-label::before { background:#6f7772; }
+
+    /* Sales script */
+    .topic-panel { display:grid; grid-template-columns:150px minmax(0,1fr); gap:20px; padding:20px 22px; border-left:3px solid var(--accent); background:var(--accent-soft); }
+    .topic-label { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.06em; }
+    .topic-title { margin-bottom:5px; font-size:18px; font-weight:700; }
+    .topic-reason { color:#4d5852; }
+    .script-section { margin-top:28px; }
+    .script-section-head { margin-bottom:11px; font-size:14px; font-weight:700; }
+    .script-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .copy-surface { position:relative; border:1px solid var(--line); background:var(--surface); padding:19px 70px 19px 20px; box-shadow:var(--shadow); }
+    .copy-surface.featured { border-color:#b8cbbf; background:#fbfdfb; }
+    .copy-label { margin-bottom:8px; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.06em; }
+    .copy-content { line-height:1.8; }
+    .question-list { display:grid; gap:8px; padding-left:1.4em; }
+    .copy-button { position:absolute; right:12px; top:12px; border:1px solid var(--line-strong); border-radius:4px; background:var(--surface-soft); color:var(--muted); padding:5px 9px; cursor:pointer; font-size:11px; }
+    .copy-button:hover { border-color:var(--accent); color:var(--accent); }
+    .objection-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    details.objection { border:1px solid var(--line); background:var(--surface); }
+    details.objection summary { padding:13px 15px; cursor:pointer; font-size:13px; font-weight:600; }
+    .objection-answer { position:relative; padding:0 65px 16px 15px; color:#424a45; }
+    .objection-answer .copy-button { top:0; }
+
+    /* Sources */
+    .source-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; color:var(--muted); font-size:12px; }
+    .source-list { border-top:1px solid var(--line-strong); }
+    .source { display:grid; grid-template-columns:54px minmax(0,1fr) 116px; gap:15px; align-items:start; padding:14px 0; border-bottom:1px solid var(--line); }
+    .source-id { color:var(--accent); font:700 11px/1.7 ui-monospace,monospace; }
+    .source-title { font-size:13px; font-weight:700; line-height:1.55; }
+    .source-notes { margin-top:3px; color:var(--muted); font-size:11px; line-height:1.6; }
+    .source-action { text-align:right; font-size:11px; }
+    .source-list.collapsed .source:nth-child(n+13) { display:none; }
+
+    @media (max-width:900px) {
+      main { padding:30px 20px 64px; }
+      .report-head { grid-template-columns:1fr; }
+      .report-stamp { display:none; }
+      .brief-lead { grid-template-columns:1fr; gap:8px; }
+      .brief-grid, .competitor-grid, .state-grid { grid-template-columns:1fr; }
+      .brief-item { border-right:0; border-bottom:1px solid var(--line); }
+      .brief-item:last-child { border-bottom:0; }
+      .profile-grid, .stage-grid, .insight-grid, .script-grid, .objection-grid { grid-template-columns:1fr; }
+      .profile-column:first-child { padding-right:0; border-right:0; }
+      .profile-column:last-child { padding-left:0; }
+      .topic-panel { grid-template-columns:1fr; gap:7px; }
+      .source { grid-template-columns:48px minmax(0,1fr); }
+      .source-action { grid-column:2; text-align:left; }
+    }
+    @media (max-width:560px) {
+      .nav { padding-inline:14px; }
+      main { padding-inline:16px; }
+      h1 { font-size:27px; }
+      section { padding:42px 0; }
+      .section-title { grid-template-columns:34px minmax(0,1fr); }
+      .section-hint { display:none; }
+      .brief-sentence { font-size:17px; }
+      .status-row { grid-template-columns:88px minmax(0,1fr); gap:13px; }
+      .copy-surface { padding-right:18px; padding-top:52px; }
+    }
+    @media print {
+      @page { margin:16mm; }
+      body { background:#fff; color:#111; font-size:10.5pt; }
+      .topbar, .copy-button, .subtle-button, .source-toggle { display:none !important; }
+      main { max-width:none; padding:0; }
+      section { padding:28px 0; break-inside:auto; }
+      .brief-shell, .competitor-card, .copy-surface { box-shadow:none; }
+      .comparison-wrap { overflow:visible; }
+      .comparison-table { min-width:0; font-size:8pt; }
+      .cell-copy { display:block !important; overflow:visible !important; }
+      .source-list.collapsed .source:nth-child(n+13) { display:grid; }
+      details > * { display:block !important; }
+      details summary { display:none !important; }
+      .competitor-card, .insight, .copy-surface, .source { break-inside:avoid; }
+    }
   </style>
 </head>
 <body>
-  <div class="topbar"><nav class="nav">
-    <a href="#business">客户业务</a><a href="#stage">客户现状</a><a href="#competitors">竞争对手</a><a href="#landscape">竞争态势</a><a href="#script">电话作战</a><a href="#sources">信源</a>
+  {% macro evidence_list(items, empty='暂未发现明确公开证据') -%}
+    <ul class="evidence-list">
+    {% for item in items %}<li>{{ item|evidence_link(source_map) }} {{ item|citations(source_map) }}</li>
+      {% else %}<li class="unknown">{{ empty }}</li>{% endfor %}
+    </ul>
+  {%- endmacro %}
+
+  <div class="topbar"><nav class="nav" aria-label="报告章节">
+    <span class="nav-mark">SALES BRIEF</span>
+    <a href="#summary">作战摘要</a><a href="#business">企业画像</a><a href="#stage">客户现状</a>
+    <a href="#competitors">竞争对手</a><a href="#comparison">横向对比</a><a href="#landscape">竞争态势</a>
+    <a href="#script">电话作战</a><a href="#sources">信源</a>
   </nav></div>
+
   <main>
-    <header>
-      <div class="eyebrow">客户调研报告</div>
-      <h1>{{ report.company_name }}</h1>
-      <div class="meta">
-        <span>联系人：{{ report.contact_name or '未填写' }}</span><span>行业：{{ report.industry }}</span>
-        <span>调研时间：{{ report.researched_at[:16].replace('T',' ') }}</span><span>有效信源：{{ report.sources|length }}</span>
+    <header class="report-head">
+      <div>
+        <div class="eyebrow">Sales Intelligence · 客户调研报告</div>
+        <h1>{{ report.company_name }}</h1>
+        <div class="meta">
+          <span>联系人：{{ report.contact_name or '未填写' }}</span><span>行业：{{ report.industry }}</span>
+          <span>调研时间：{{ report.researched_at[:16].replace('T',' ') }}</span><span>行业模板：{{ report.playbook_name }}</span>
+        </div>
+      </div>
+      <div class="report-stamp">
+        <div class="stamp-label">VERIFIED SOURCES</div>
+        <div class="stamp-value">{{ report.sources|length }} 个公开信源</div>
       </div>
     </header>
 
-    <section id="business">
-      <div class="section-title"><span class="section-no">01</span><h2>客户是做什么的</h2></div>
-      <p class="lead">{{ report.facts.one_sentence_business|evidence }} {{ report.facts.one_sentence_business|citations(source_map) }}</p>
-      <div class="grid">
-        <div>
-          <h3>主营业务</h3>
-          <ul>{% for item in report.facts.main_business %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
-          <h3>主要产品</h3>
-          <ul>{% for item in report.facts.products %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
-          <h3>解决方案</h3>
-          <ul>{% for item in report.facts.solutions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
+    <section class="brief" id="summary">
+      <div class="brief-shell">
+        <div class="brief-lead">
+          <div class="brief-kicker">一句话认识客户</div>
+        <div class="brief-sentence">{{ report.facts.one_sentence_business|evidence_link(source_map) }} {{ report.facts.one_sentence_business|citations(source_map) }}</div>
         </div>
-        <div>
-          <h3>客户是谁</h3>
-          <ul>{% for item in report.facts.customer_types %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% endfor %}{% for item in report.facts.customer_industries %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}{% if not report.facts.customer_types %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}</ul>
-          <h3>业务模式</h3>
-          <ul>{% for item in report.facts.business_model %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
-          <h3>市场范围</h3>
-          <ul>{% for item in report.facts.markets %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% endfor %}{% for item in report.facts.regions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}{% if not report.facts.markets %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}</ul>
+        <div class="brief-grid">
+          <div class="brief-item">
+            <div class="brief-label">当前阶段</div>
+          <div class="brief-value">{{ report.analysis.current_stage_summary|evidence_link(source_map) }} {{ report.analysis.current_stage_summary|citations(source_map) }}</div>
+          </div>
+          <div class="brief-item">
+            <div class="brief-label">本次推荐谈话主题</div>
+            <div class="brief-value"><strong>{{ report.sales_script.recommended_topic }}</strong><br>{{ report.sales_script.why_recommended }}</div>
+          </div>
+          <div class="brief-item">
+            <div class="brief-label">竞争观察</div>
+            <div class="brief-value">
+              {% if report.competitive_analysis.recent_changes_to_watch %}
+            {{ report.competitive_analysis.recent_changes_to_watch[0]|evidence_link(source_map) }} {{ report.competitive_analysis.recent_changes_to_watch[0]|citations(source_map) }}
+              {% elif report.competitors %}
+                已识别 {{ report.competitors|length }} 家具有公开证据支持的主要竞争对手。
+              {% else %}竞对证据不足，建议在电话中进一步确认。{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="business">
+      <div class="section-title"><span class="section-no">01</span><h2>企业画像</h2><span class="section-hint">客户是谁、卖什么、服务谁</span></div>
+      <div class="profile-grid">
+        <div class="profile-column">
+          <div class="profile-group"><div class="profile-label">主营业务</div>{{ evidence_list(report.facts.main_business) }}</div>
+          <div class="profile-group"><div class="profile-label">主要产品</div>{{ evidence_list(report.facts.products) }}</div>
+          <div class="profile-group"><div class="profile-label">解决方案</div>{{ evidence_list(report.facts.solutions) }}</div>
+        </div>
+        <div class="profile-column">
+          <div class="profile-group"><div class="profile-label">客户与重点行业</div>
+            <ul class="evidence-list">
+              {% for item in report.facts.customer_types %}<li>{{ item|evidence_link(source_map) }} {{ item|citations(source_map) }}</li>{% endfor %}
+              {% for item in report.facts.customer_industries %}<li>{{ item|evidence_link(source_map) }} {{ item|citations(source_map) }}</li>
+              {% else %}{% if not report.facts.customer_types %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}
+            </ul>
+          </div>
+          <div class="profile-group"><div class="profile-label">业务模式</div>{{ evidence_list(report.facts.business_model) }}</div>
+          <div class="profile-group"><div class="profile-label">市场范围</div>
+            <ul class="evidence-list">
+              {% for item in report.facts.markets %}<li>{{ item|evidence_link(source_map) }} {{ item|citations(source_map) }}</li>{% endfor %}
+              {% for item in report.facts.regions %}<li>{{ item|evidence_link(source_map) }} {{ item|citations(source_map) }}</li>
+              {% else %}{% if not report.facts.markets %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}
+            </ul>
+          </div>
         </div>
       </div>
     </section>
 
     <section id="stage">
-      <div class="section-title"><span class="section-no">02</span><h2>客户目前做到哪</h2></div>
-      <div class="grid">
-        <div>
-          <div class="fact-row"><span class="label">业务状态</span><span>{{ report.analysis.business_maturity|evidence }} {{ report.analysis.business_maturity|citations(source_map) }}</span></div>
-          <div class="fact-row"><span class="label">产品状态</span><span>{{ report.analysis.product_portfolio|evidence }} {{ report.analysis.product_portfolio|citations(source_map) }}</span></div>
-          <div class="fact-row"><span class="label">客户拓展</span><span>{{ report.analysis.customer_expansion|evidence }} {{ report.analysis.customer_expansion|citations(source_map) }}</span></div>
-          <div class="fact-row"><span class="label">市场状态</span><span>{{ report.analysis.regional_market|evidence }} {{ report.analysis.regional_market|citations(source_map) }}</span></div>
+      <div class="section-title"><span class="section-no">02</span><h2>客户目前做到哪</h2><span class="section-hint">事实与分析结论分开展示</span></div>
+      <div class="stage-grid">
+        <div class="status-list">
+          <div class="status-row"><span class="status-label">业务状态</span><span>{{ report.analysis.business_maturity|evidence_link(source_map) }} {{ report.analysis.business_maturity|citations(source_map) }}</span></div>
+          <div class="status-row"><span class="status-label">产品状态</span><span>{{ report.analysis.product_portfolio|evidence_link(source_map) }} {{ report.analysis.product_portfolio|citations(source_map) }}</span></div>
+          <div class="status-row"><span class="status-label">客户拓展</span><span>{{ report.analysis.customer_expansion|evidence_link(source_map) }} {{ report.analysis.customer_expansion|citations(source_map) }}</span></div>
+          <div class="status-row"><span class="status-label">市场状态</span><span>{{ report.analysis.regional_market|evidence_link(source_map) }} {{ report.analysis.regional_market|citations(source_map) }}</span></div>
         </div>
         <div>
-          <h3>近期动作</h3>
-          <ul>{% for item in report.facts.recent_actions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% endfor %}{% for item in report.facts.recent_market_moves %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}{% if not report.facts.recent_actions %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}</ul>
+          <h3 class="timeline-title">近期动作</h3>
+          <div class="timeline">
+              {% for item in report.facts.recent_actions %}<div class="timeline-item">{{ item|evidence_link(source_map) }} {{ item|citations(source_map) }}</div>{% endfor %}
+              {% for item in report.facts.recent_market_moves %}<div class="timeline-item">{{ item|evidence_link(source_map) }} {{ item|citations(source_map) }}</div>
+            {% else %}{% if not report.facts.recent_actions %}<div class="unknown">暂未发现明确公开证据</div>{% endif %}{% endfor %}
+          </div>
         </div>
       </div>
-      <div class="judgement"><div class="tag">综合公开信息判断</div><p>{{ report.analysis.current_stage_summary|evidence }} {{ report.analysis.current_stage_summary|citations(source_map) }}</p></div>
-      <h3>判断依据</h3>
-      <ul>{% for item in report.analysis.reasoning_evidence %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">证据不足，暂不作进一步推断</li>{% endfor %}</ul>
+      <div class="judgement"><div class="tag">综合公开信息判断</div><p>{{ report.analysis.current_stage_summary|evidence_link(source_map) }} {{ report.analysis.current_stage_summary|citations(source_map) }}</p></div>
+      <details class="disclosure"><summary>查看判断依据（{{ report.analysis.reasoning_evidence|length }} 条）</summary><div class="disclosure-body">{{ evidence_list(report.analysis.reasoning_evidence, '证据不足，暂不作进一步推断') }}</div></details>
     </section>
 
     <section id="competitors">
-      <div class="section-title"><span class="section-no">03</span><h2>主要竞争对手</h2></div>
-      {% for competitor in report.competitors %}
-      <article class="competitor">
-        <h3>{{ competitor.qualification.name }}</h3>
-        <div class="fact-row"><span class="label">主营方向</span><span>{{ competitor.facts.one_sentence_business|evidence }} {{ competitor.facts.one_sentence_business|citations(source_map) }}</span></div>
-        <div class="fact-row"><span class="label">竞对依据</span><span>{{ competitor.qualification.reason }} {{ competitor.qualification|citations(source_map) }}</span></div>
-        <div class="fact-row"><span class="label">证据置信度</span><span>{{ (competitor.qualification.confidence * 100)|round|int }}%</span></div>
-      </article>
-      {% else %}<p class="unknown">暂未发现足够公开证据支持的主要竞争对手，未强行补足三家。</p>{% endfor %}
+      <div class="section-title"><span class="section-no">03</span><h2>主要竞争对手</h2><span class="section-hint">按业务重叠证据筛选</span></div>
+      <div class="competitor-grid">
+        {% for competitor in report.competitors %}
+        <article class="competitor-card">
+          <div class="competitor-head"><div class="competitor-index">COMPETITOR {{ '%02d'|format(loop.index) }}</div><div class="competitor-name">{{ competitor.qualification.name }}</div></div>
+          <div class="competitor-body">
+              <div><div class="mini-label">主营方向</div><div class="competitor-copy">{{ competitor.facts.one_sentence_business|evidence_link(source_map) }} {{ competitor.facts.one_sentence_business|citations(source_map) }}</div></div>
+              <div><div class="mini-label">为什么认为是竞对</div><div class="competitor-copy">{{ competitor.qualification|evidence_link(source_map, competitor.qualification.reason) }} {{ competitor.qualification|citations(source_map) }}</div></div>
+            <div><div class="mini-label">证据置信度</div><div class="confidence-row"><div class="confidence-track"><div class="confidence-fill" style="--confidence:{{ (competitor.qualification.confidence * 100)|round|int }}%"></div></div><div class="confidence-value">{{ (competitor.qualification.confidence * 100)|round|int }}%</div></div></div>
+          </div>
+        </article>
+        {% else %}<p class="unknown">暂未发现足够公开证据支持的主要竞争对手，未强行补足三家。</p>{% endfor %}
+      </div>
     </section>
 
     <section id="comparison">
-      <div class="section-title"><span class="section-no">04</span><h2>竞争对手目前做到哪</h2></div>
+      <div class="section-title"><span class="section-no">04</span><h2>横向竞争对比</h2><span class="section-hint">先扫结论，再展开证据</span></div>
       {% if report.competitive_analysis.comparison_rows %}
-      <table><thead><tr><th>对比维度</th><th>{{ report.company_name }}</th>{% for c in report.competitors %}<th>{{ c.qualification.name }}</th>{% endfor %}</tr></thead>
-      <tbody>{% for row in report.competitive_analysis.comparison_rows %}<tr><th>{{ row.dimension }}</th><td>{{ row.target }} {{ row|citations(source_map) }}</td>{% for c in report.competitors %}<td>{{ row.competitors.get(c.qualification.name, '暂未发现明确公开证据') }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+      <div class="section-tools"><button class="subtle-button comparison-toggle" type="button">展开完整单元格</button></div>
+      <div class="comparison-wrap">
+        <table class="comparison-table">
+          <thead><tr><th>对比维度</th><th class="target-col">{{ report.company_name }}</th>{% for c in report.competitors %}<th>{{ c.qualification.name }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in report.competitive_analysis.comparison_rows %}
+            <tr><th>{{ row.dimension }}</th><td class="target-col"><div class="cell-copy">{{ row|evidence_link(source_map, row.target) }} {{ row|citations(source_map) }}</div></td>{% for c in report.competitors %}<td><div class="cell-copy">{{ row.competitors.get(c.qualification.name, '暂未发现明确公开证据') }}</div></td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}<p class="unknown">竞对公开证据不足，暂不生成可能误导的横向对比。</p>{% endif %}
-      {% for competitor in report.competitors %}<div class="judgement"><div class="tag">综合公开信息判断 · {{ competitor.qualification.name }}</div><p>{{ competitor.analysis.current_stage_summary|evidence }} {{ competitor.analysis.current_stage_summary|citations(source_map) }}</p></div>{% endfor %}
+      <div class="state-grid">
+        {% for competitor in report.competitors %}
+        <div class="state-card"><div class="state-card-name">{{ competitor.qualification.name }}</div><div class="state-card-copy">{{ competitor.analysis.current_stage_summary|evidence_link(source_map) }} {{ competitor.analysis.current_stage_summary|citations(source_map) }}</div></div>
+        {% endfor %}
+      </div>
     </section>
 
     <section id="landscape">
-      <div class="section-title"><span class="section-no">05</span><h2>客户 VS 竞对</h2></div>
-      <div class="grid">
-        <div><h3>客户相对领先</h3><ul>{% for item in report.competitive_analysis.target_advantages %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
-        <div><h3>与同行接近</h3><ul>{% for item in report.competitive_analysis.similar_positions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
-        <div><h3>同行走得更快</h3><ul>{% for item in report.competitive_analysis.competitors_moving_faster %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
-        <div><h3>近期值得关注的变化</h3><ul>{% for item in report.competitive_analysis.recent_changes_to_watch %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
+      <div class="section-title"><span class="section-no">05</span><h2>客户 VS 竞对</h2><span class="section-hint">综合公开信息判断</span></div>
+      <div class="insight-grid">
+        <div class="insight"><div class="insight-label">客户相对领先</div>{{ evidence_list(report.competitive_analysis.target_advantages) }}</div>
+        <div class="insight"><div class="insight-label">与同行接近</div>{{ evidence_list(report.competitive_analysis.similar_positions) }}</div>
+        <div class="insight"><div class="insight-label">同行走得更快</div>{{ evidence_list(report.competitive_analysis.competitors_moving_faster) }}</div>
+        <div class="insight"><div class="insight-label">近期值得关注的变化</div>{{ evidence_list(report.competitive_analysis.recent_changes_to_watch) }}</div>
       </div>
       <p class="footer-note">以上为综合公开信息判断，不代表企业官方表述。</p>
     </section>
 
     <section id="script">
-      <div class="section-title"><span class="section-no">06</span><h2>电话作战</h2></div>
-      <div class="fact-row"><span class="label">推荐主题</span><span><strong>{{ report.sales_script.recommended_topic }}</strong><br>{{ report.sales_script.why_recommended }}</span></div>
-      <div class="script-block"><strong>30 秒开场</strong><div>{{ report.sales_script.opening_30s }}</div><button class="copy">复制</button></div>
-      <div class="script-block"><strong>第一轮探需</strong><div>{% for text in report.sales_script.discovery_questions %}{{ loop.index }}. {{ text }}<br>{% endfor %}</div><button class="copy">复制</button></div>
-      <div class="script-block"><strong>深层探需</strong><div>{% for text in report.sales_script.deep_discovery_questions %}{{ loop.index }}. {{ text }}<br>{% endfor %}</div><button class="copy">复制</button></div>
-      <div class="script-block"><strong>同行切入</strong><div>{{ report.sales_script.competitor_transition }}</div><button class="copy">复制</button></div>
-      <div class="script-block"><strong>GEO 过渡</strong><div>{{ report.sales_script.geo_transition }}</div><button class="copy">复制</button></div>
-      <h3>异议处理</h3>
-      {% for objection,response in report.sales_script.objection_handling.items() %}<div class="script-block"><strong>{{ objection }}</strong><div>{{ response }}</div><button class="copy">复制</button></div>{% endfor %}
-      <div class="script-block"><strong>邀约话术</strong><div>{{ report.sales_script.meeting_invitation }}</div><button class="copy">复制</button></div>
+      <div class="section-title"><span class="section-no">06</span><h2>电话作战</h2><span class="section-hint">按实际拨打顺序使用</span></div>
+      <div class="topic-panel"><div class="topic-label">本次推荐谈话主题</div><div><div class="topic-title">{{ report.sales_script.recommended_topic }}</div><div class="topic-reason">{{ report.sales_script.why_recommended }}</div></div></div>
+
+      <div class="script-section"><div class="script-section-head">开场</div><div class="copy-surface featured"><div class="copy-label">30 秒开场</div><div class="copy-content">{{ report.sales_script.opening_30s }}</div><button class="copy-button" type="button">复制</button></div></div>
+
+      <div class="script-section"><div class="script-section-head">探需问题</div><div class="script-grid">
+        <div class="copy-surface"><div class="copy-label">第一轮探需</div><div class="copy-content"><ol class="question-list">{% for text in report.sales_script.discovery_questions %}<li>{{ text }}</li>{% endfor %}</ol></div><button class="copy-button" type="button">复制</button></div>
+        <div class="copy-surface"><div class="copy-label">深层探需</div><div class="copy-content"><ol class="question-list">{% for text in report.sales_script.deep_discovery_questions %}<li>{{ text }}</li>{% endfor %}</ol></div><button class="copy-button" type="button">复制</button></div>
+      </div></div>
+
+      <div class="script-section"><div class="script-section-head">话题过渡</div><div class="script-grid">
+        <div class="copy-surface"><div class="copy-label">同行切入</div><div class="copy-content">{{ report.sales_script.competitor_transition }}</div><button class="copy-button" type="button">复制</button></div>
+        <div class="copy-surface"><div class="copy-label">GEO 过渡</div><div class="copy-content">{{ report.sales_script.geo_transition }}</div><button class="copy-button" type="button">复制</button></div>
+      </div></div>
+
+      <div class="script-section"><div class="script-section-head">异议处理</div><div class="objection-grid">
+        {% for objection,response in report.sales_script.objection_handling.items() %}
+        <details class="objection"><summary>{{ objection }}</summary><div class="objection-answer"><div class="copy-content">{{ response }}</div><button class="copy-button" type="button">复制</button></div></details>
+        {% endfor %}
+      </div></div>
+
+      <div class="script-section"><div class="script-section-head">推进下一步</div><div class="copy-surface featured"><div class="copy-label">邀约话术</div><div class="copy-content">{{ report.sales_script.meeting_invitation }}</div><button class="copy-button" type="button">复制</button></div></div>
     </section>
 
     <section id="sources">
-      <div class="section-title"><span class="section-no">07</span><h2>信息来源</h2></div>
-      {% for source in report.sources %}
-      <div class="source" id="{{ source.source_id }}">
-        <div class="source-id">{{ source.source_id }}</div>
-        <div><div class="source-title">{{ source.title }}</div><div class="source-notes">{{ source.source_type }} · {{ source.domain }}{% if source.supports %}<br>支持：{{ source.supports|join('；') }}{% endif %}</div></div>
-        <div class="source-action"><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">访问原网页 ↗</a></div>
+      <div class="section-title"><span class="section-no">07</span><h2>信息来源</h2><span class="section-hint">共 {{ report.sources|length }} 条</span></div>
+      <div class="source-toolbar"><span>关键结论均可点击正文引用直接核验原网页。</span>{% if report.sources|length > 12 %}<button class="subtle-button source-toggle" type="button">展开全部 {{ report.sources|length }} 条</button>{% endif %}</div>
+      <div class="source-list{% if report.sources|length > 12 %} collapsed{% endif %}">
+        {% for source in report.sources %}
+        <div class="source" id="{{ source.source_id }}">
+          <div class="source-id">{{ source.source_id }}</div>
+          <div><div class="source-title">{{ source.title }}</div><div class="source-notes">{{ source.source_type }} · {{ source.domain }}{% if source.supports %}<br>支持：{{ source.supports[:3]|join('；') }}{% if source.supports|length > 3 %}；另有 {{ source.supports|length - 3 }} 项{% endif %}{% endif %}</div></div>
+          <div class="source-action"><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">访问原网页 ↗</a></div>
+        </div>
+        {% else %}<p class="unknown">未保留有效公开信源。</p>{% endfor %}
       </div>
-      {% else %}<p class="unknown">未保留有效公开信源。</p>{% endfor %}
       <p class="footer-note">报告仅基于生成时可检索的公开信息。建议在重要沟通前点击原网页复核时效性与上下文。</p>
     </section>
   </main>
+
   <script>
-    document.querySelectorAll('button.copy').forEach(function(button){
+    document.querySelectorAll('.copy-button').forEach(function(button){
       button.addEventListener('click', async function(){
-        var block = button.parentElement.cloneNode(true); var copiedButton = block.querySelector('button'); if(copiedButton) copiedButton.remove();
-        try { await navigator.clipboard.writeText(block.innerText.trim()); button.textContent='已复制'; }
-        catch(e) { var range=document.createRange(); range.selectNodeContents(button.parentElement); var selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(range); document.execCommand('copy'); selection.removeAllRanges(); button.textContent='已复制'; }
-        setTimeout(function(){button.textContent='复制'},1200);
+        var surface = button.closest('.copy-surface, .objection-answer');
+        var content = surface ? surface.querySelector('.copy-content') : null;
+        if (!content) return;
+        var text = content.innerText.trim();
+        try { await navigator.clipboard.writeText(text); }
+        catch(e) {
+          var range=document.createRange(); range.selectNodeContents(content);
+          var selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+          document.execCommand('copy'); selection.removeAllRanges();
+        }
+        button.textContent='已复制'; setTimeout(function(){button.textContent='复制'},1200);
       });
     });
+
+    var comparisonButton = document.querySelector('.comparison-toggle');
+    var comparisonWrap = document.querySelector('.comparison-wrap');
+    if (comparisonButton && comparisonWrap) {
+      comparisonButton.addEventListener('click', function(){
+        var expanded = comparisonWrap.classList.toggle('expanded');
+        comparisonButton.textContent = expanded ? '收起长内容' : '展开完整单元格';
+      });
+    }
+
+    var sourceButton = document.querySelector('.source-toggle');
+    var sourceList = document.querySelector('.source-list');
+    if (sourceButton && sourceList) {
+      sourceButton.addEventListener('click', function(){
+        var collapsed = sourceList.classList.toggle('collapsed');
+        sourceButton.textContent = collapsed ? '展开全部 {{ report.sources|length }} 条' : '收起信源列表';
+      });
+    }
+
+    var navLinks = Array.from(document.querySelectorAll('.nav a'));
+    var sections = navLinks.map(function(link){ return document.querySelector(link.getAttribute('href')); }).filter(Boolean);
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if (!entry.isIntersecting) return;
+          navLinks.forEach(function(link){ link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id); });
+        });
+      }, {rootMargin:'-20% 0px -70% 0px'});
+      sections.forEach(function(section){ observer.observe(section); });
+    }
   </script>
 </body>
 </html>

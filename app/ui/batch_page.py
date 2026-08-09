@@ -1,16 +1,17 @@
 from __future__ import annotations
 
 from datetime import datetime
-from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import QThread, QUrl, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QBrush, QColor, QDesktopServices
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QMessageBox,
     QPlainTextEdit,
@@ -23,7 +24,8 @@ from PySide6.QtWidgets import (
 )
 
 from app.config import AppSettings
-from app.ui.widgets import metric, page_header, panel
+from app.ui.styles import COLORS, TABLE_ROW_HEIGHT
+from app.ui.widgets import metric, page_header, panel, scroll_page, section_header
 from app.utils.parsers import parse_customer_file, parse_customer_text
 from app.workers.research_worker import BatchResearchWorker
 
@@ -34,7 +36,10 @@ class PasteDialog(QDialog):
         self.setWindowTitle("粘贴客户列表")
         self.resize(620, 420)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 16)
+        layout.setSpacing(12)
         hint = QLabel("每行一位客户，格式：公司名 | 负责人。也支持 CSV 或 JSON 文本。")
+        hint.setObjectName("pageSubtitle")
         self.editor = QPlainTextEdit()
         self.editor.setPlaceholderText("深圳某某科技有限公司 | 张总\n广州某某设备有限公司 | 李总")
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -60,12 +65,11 @@ class BatchResearchPage(QWidget):
         self._build_ui()
 
     def _build_ui(self) -> None:
-        root = QVBoxLayout(self)
-        root.setContentsMargins(28, 24, 28, 24)
-        root.setSpacing(14)
+        root = scroll_page(self)
         root.addWidget(page_header("批量调研", "导入 TXT、CSV、JSON，或直接粘贴客户列表。批次逐家执行，单家公司失败不会中断其余任务。"))
 
         toolbar = QHBoxLayout()
+        toolbar.setSpacing(8)
         self.import_button = QPushButton("导入列表")
         self.paste_button = QPushButton("粘贴列表")
         self.clear_button = QPushButton("清空")
@@ -83,7 +87,9 @@ class BatchResearchPage(QWidget):
         root.addLayout(toolbar)
 
         stats_panel, stats = panel()
+        stats_panel.setObjectName("metricsStrip")
         stats_row = QHBoxLayout()
+        stats_row.setSpacing(8)
         total_widget, self.total_value = metric("总任务数")
         done_widget, self.done_value = metric("已完成")
         failed_widget, self.failed_value = metric("失败")
@@ -94,28 +100,38 @@ class BatchResearchPage(QWidget):
         stats.addLayout(stats_row)
         self.progress = QProgressBar()
         self.progress.setRange(0, 1)
+        self.progress.setTextVisible(False)
         stats.addWidget(self.progress)
         root.addWidget(stats_panel)
 
-        table_panel, table_box = panel()
+        table_panel, table_box = panel(surface=False)
+        table_box.addWidget(section_header("客户列表", "TXT / CSV / JSON"))
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(["公司", "负责人", "状态", "当前步骤", "操作"])
         self.table.verticalHeader().setVisible(False)
         self.table.setAlternatingRowColors(True)
+        self.table.setShowGrid(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table.horizontalHeader().setStretchLastSection(False)
-        self.table.setColumnWidth(0, 310)
-        self.table.setColumnWidth(1, 110)
-        self.table.setColumnWidth(2, 90)
-        self.table.setColumnWidth(3, 170)
-        self.table.setColumnWidth(4, 100)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.verticalHeader().setDefaultSectionSize(TABLE_ROW_HEIGHT)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(4, 96)
         table_box.addWidget(self.table)
         root.addWidget(table_panel, 1)
 
-        log_panel, log_box = panel()
+        log_panel, log_box = panel(surface=False)
+        log_box.addWidget(section_header("批次日志", "最近执行记录"))
         self.log_view = QPlainTextEdit()
+        self.log_view.setObjectName("logView")
         self.log_view.setReadOnly(True)
-        self.log_view.setMaximumHeight(130)
+        self.log_view.setMinimumHeight(104)
+        self.log_view.setMaximumHeight(144)
         self.log_view.setPlaceholderText("批量任务日志")
         log_box.addWidget(self.log_view)
         root.addWidget(log_panel)
@@ -164,9 +180,11 @@ class BatchResearchPage(QWidget):
         for row, customer in enumerate(customers):
             self.table.setItem(row, 0, QTableWidgetItem(customer["company_name"]))
             self.table.setItem(row, 1, QTableWidgetItem(customer.get("contact_name", "")))
-            self.table.setItem(row, 2, QTableWidgetItem("等待"))
+            self.table.setItem(row, 2, QTableWidgetItem())
+            self._set_table_status(row, "等待")
             self.table.setItem(row, 3, QTableWidgetItem("—"))
             button = QPushButton("打开报告")
+            button.setObjectName("tableAction")
             button.setEnabled(False)
             self.table.setCellWidget(row, 4, button)
         self.completed = self.failed = 0
@@ -185,7 +203,7 @@ class BatchResearchPage(QWidget):
         self.completed = self.failed = 0
         self.log_view.clear()
         for row in range(self.table.rowCount()):
-            self.table.item(row, 2).setText("等待")
+            self._set_table_status(row, "等待")
             self.table.item(row, 3).setText("—")
             self.table.cellWidget(row, 4).setEnabled(False)
         self._update_stats()
@@ -211,7 +229,7 @@ class BatchResearchPage(QWidget):
             self.cancel_button.setEnabled(False)
 
     def _company_started(self, row: int, _company: str) -> None:
-        self.table.item(row, 2).setText("正在调研")
+        self._set_table_status(row, "正在调研")
         self.table.item(row, 3).setText("准备")
         self.table.selectRow(row)
 
@@ -220,7 +238,7 @@ class BatchResearchPage(QWidget):
 
     def _company_finished(self, row: int, outcome) -> None:
         self.completed += 1
-        self.table.item(row, 2).setText("已完成")
+        self._set_table_status(row, "已完成")
         self.table.item(row, 3).setText("HTML 报告")
         button = self.table.cellWidget(row, 4)
         report_path = str(outcome.report_path)
@@ -231,7 +249,7 @@ class BatchResearchPage(QWidget):
 
     def _company_error(self, row: int, message: str) -> None:
         self.failed += 1
-        self.table.item(row, 2).setText("失败")
+        self._set_table_status(row, "失败")
         self.table.item(row, 3).setText(message[:80])
         self._update_stats()
 
@@ -274,6 +292,17 @@ class BatchResearchPage(QWidget):
         self.failed_value.setText(str(self.failed))
         self.progress.setRange(0, max(total, 1))
         self.progress.setValue(self.completed + self.failed)
+
+    def _set_table_status(self, row: int, status: str) -> None:
+        item = self.table.item(row, 2)
+        item.setText(status)
+        color_name = {
+            "等待": "text_tertiary",
+            "正在调研": "accent",
+            "已完成": "accent",
+            "失败": "danger",
+        }.get(status, "text_secondary")
+        item.setForeground(QBrush(QColor(COLORS[color_name])))
 
     def _log(self, message: str) -> None:
         self.log_view.appendPlainText(f"{datetime.now():%H:%M:%S}  {message}")

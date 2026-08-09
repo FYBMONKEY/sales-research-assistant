@@ -2,22 +2,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread, QTimer, Signal
 from PySide6.QtWidgets import (
+    QApplication,
     QFileDialog,
-    QFormLayout,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
     QSpinBox,
-    QVBoxLayout,
+    QToolButton,
     QWidget,
 )
 
 from app.config import AppSettings, SettingsStore
-from app.ui.widgets import page_header, panel
+from app.ui.widgets import field_group, page_header, panel, scroll_page, section_header
 from app.workers.research_worker import ConnectionTestWorker
 
 
@@ -30,23 +31,28 @@ class SettingsPage(QWidget):
         self._test_jobs: list[tuple[QThread, ConnectionTestWorker]] = []
         self._build_ui()
         self.reload()
+        self._configure_secret_autosave()
 
     def _build_ui(self) -> None:
-        root = QVBoxLayout(self)
-        root.setContentsMargins(28, 24, 28, 24)
-        root.setSpacing(14)
+        root = scroll_page(self)
         root.addWidget(page_header("设置", "API Key 仅保存在本机 .env 文件中，该文件已被 Git 忽略。模型与服务地址统一在这里配置。"))
         settings_panel, box = panel()
-        form = QFormLayout()
-        form.setSpacing(12)
+        box.addWidget(section_header("服务与运行配置", "仅保存于本机"))
         self.tavily_key = QLineEdit()
+        self.tavily_key.setObjectName("secretInput")
         self.tavily_key.setEchoMode(QLineEdit.EchoMode.Password)
         self.deepseek_key = QLineEdit()
+        self.deepseek_key.setObjectName("secretInput")
         self.deepseek_key.setEchoMode(QLineEdit.EchoMode.Password)
+        tavily_control, self.tavily_reveal_button = self._secret_control(self.tavily_key)
+        deepseek_control, self.deepseek_reveal_button = self._secret_control(self.deepseek_key)
         self.base_url = QLineEdit()
         self.model = QLineEdit()
         self.output_dir = QLineEdit()
-        output_row = QHBoxLayout()
+        output_control = QWidget()
+        output_row = QHBoxLayout(output_control)
+        output_row.setContentsMargins(0, 0, 0, 0)
+        output_row.setSpacing(8)
         output_row.addWidget(self.output_dir, 1)
         browse = QPushButton("选择目录")
         browse.clicked.connect(self.choose_output_dir)
@@ -54,14 +60,24 @@ class SettingsPage(QWidget):
         self.timeout = QSpinBox()
         self.timeout.setRange(15, 300)
         self.timeout.setSuffix(" 秒")
-        form.addRow("Tavily API Key", self.tavily_key)
-        form.addRow("DeepSeek API Key", self.deepseek_key)
-        form.addRow("DeepSeek Base URL", self.base_url)
-        form.addRow("DeepSeek Model", self.model)
-        form.addRow("默认报告输出目录", output_row)
-        form.addRow("网络请求超时", self.timeout)
+
+        form = QGridLayout()
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setHorizontalSpacing(16)
+        form.setVerticalSpacing(16)
+        form.addWidget(field_group("Tavily API Key", tavily_control), 0, 0)
+        form.addWidget(field_group("DeepSeek API Key", deepseek_control), 0, 1)
+        form.addWidget(field_group("DeepSeek Base URL", self.base_url), 1, 0)
+        form.addWidget(field_group("DeepSeek Model", self.model), 1, 1)
+        form.addWidget(field_group("默认报告输出目录", output_control), 2, 0, 1, 2)
+        timeout_field = field_group("网络请求超时", self.timeout)
+        timeout_field.setMaximumWidth(220)
+        form.addWidget(timeout_field, 3, 0)
+        form.setColumnStretch(0, 1)
+        form.setColumnStretch(1, 1)
         box.addLayout(form)
         actions = QHBoxLayout()
+        actions.setSpacing(8)
         self.save_button = QPushButton("保存设置")
         self.save_button.setObjectName("primary")
         self.test_tavily_button = QPushButton("测试 Tavily")
@@ -72,17 +88,72 @@ class SettingsPage(QWidget):
         actions.addWidget(self.test_tavily_button)
         actions.addWidget(self.test_deepseek_button)
         actions.addStretch()
-        actions.addWidget(self.status)
         box.addLayout(actions)
+        box.addWidget(self.status)
         root.addWidget(settings_panel)
         note = QLabel("提示：首次使用请分别填写 Tavily 与 DeepSeek Key。DeepSeek 默认地址为 https://api.deepseek.com，默认模型为 deepseek-chat。")
         note.setWordWrap(True)
-        note.setObjectName("pageSubtitle")
+        note.setObjectName("helperText")
         root.addWidget(note)
         root.addStretch()
         self.save_button.clicked.connect(self.save)
         self.test_tavily_button.clicked.connect(lambda: self.test_connection("tavily"))
         self.test_deepseek_button.clicked.connect(lambda: self.test_connection("deepseek"))
+
+    def _secret_control(self, editor: QLineEdit) -> tuple[QWidget, QToolButton]:
+        container = QWidget()
+        layout = QHBoxLayout(container)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        button = QToolButton()
+        button.setObjectName("revealButton")
+        button.setText("显示")
+        button.setCheckable(True)
+        button.setToolTip("显示 API Key")
+        button.setAccessibleName("显示或隐藏 API Key")
+        button.toggled.connect(
+            lambda visible, field=editor, toggle=button: self._toggle_secret_visibility(
+                field, toggle, visible
+            )
+        )
+        layout.addWidget(editor, 1)
+        layout.addWidget(button)
+        return container, button
+
+    @staticmethod
+    def _toggle_secret_visibility(
+        editor: QLineEdit, button: QToolButton, visible: bool
+    ) -> None:
+        editor.setEchoMode(
+            QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password
+        )
+        button.setText("隐藏" if visible else "显示")
+        button.setToolTip("隐藏 API Key" if visible else "显示 API Key")
+
+    def _configure_secret_autosave(self) -> None:
+        self._secret_save_timer = QTimer(self)
+        self._secret_save_timer.setSingleShot(True)
+        self._secret_save_timer.setInterval(700)
+        self._secret_save_timer.timeout.connect(self._autosave_secrets)
+        self.tavily_key.textEdited.connect(self._schedule_secret_autosave)
+        self.deepseek_key.textEdited.connect(self._schedule_secret_autosave)
+        self.tavily_key.editingFinished.connect(self._flush_secret_autosave)
+        self.deepseek_key.editingFinished.connect(self._flush_secret_autosave)
+        application = QApplication.instance()
+        if application is not None:
+            application.aboutToQuit.connect(self._flush_secret_autosave)
+
+    def _schedule_secret_autosave(self, _text: str) -> None:
+        self.status.setText("API Key 待保存…")
+        self._secret_save_timer.start()
+
+    def _autosave_secrets(self) -> None:
+        self._persist_settings("API Key 已自动保存")
+
+    def _flush_secret_autosave(self) -> None:
+        if self._secret_save_timer.isActive():
+            self._secret_save_timer.stop()
+            self._autosave_secrets()
 
     def current_settings(self) -> AppSettings:
         return AppSettings(
@@ -105,13 +176,19 @@ class SettingsPage(QWidget):
         self.timeout.setValue(settings.request_timeout)
 
     def save(self) -> None:
+        self._secret_save_timer.stop()
+        self._persist_settings("设置已保存")
+
+    def _persist_settings(self, success_message: str) -> bool:
         try:
             self.store.save(self.current_settings())
         except OSError as exc:
+            self.status.setText("保存失败")
             QMessageBox.critical(self, "保存失败", str(exc))
-            return
-        self.status.setText("设置已保存")
+            return False
+        self.status.setText(success_message)
         self.settings_saved.emit()
+        return True
 
     def choose_output_dir(self) -> None:
         initial = str(self.current_settings().resolved_output_dir)
@@ -128,6 +205,9 @@ class SettingsPage(QWidget):
         key = settings.tavily_api_key if service == "tavily" else settings.deepseek_api_key
         if not key:
             QMessageBox.warning(self, "缺少 API Key", f"请先填写 {service.title()} API Key。")
+            return
+        self._secret_save_timer.stop()
+        if not self._persist_settings("API Key 已保存，正在测试连接…"):
             return
         button = self.test_tavily_button if service == "tavily" else self.test_deepseek_button
         button.setEnabled(False)
@@ -153,4 +233,3 @@ class SettingsPage(QWidget):
             self._test_jobs.remove((thread, worker))
         worker.deleteLater()
         thread.deleteLater()
-
