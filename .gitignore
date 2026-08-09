@@ -1,0 +1,15 @@
+.venv/
+.idea/
+.env
+settings.local.json
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.spec
+outputs/**
+!outputs/.gitkeep
+

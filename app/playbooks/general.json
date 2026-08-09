@@ -1,0 +1,10 @@
+{
+  "name": "general", "display_name": "通用 B2B", "match_keywords": [],
+  "typical_business_model": ["产品销售", "项目服务", "长期合作"],
+  "owner_concerns": ["增长", "获客效率", "成交周期", "差异化", "客户留存"],
+  "acquisition_channels": ["销售开发", "转介绍", "搜索", "内容营销", "行业活动"],
+  "common_sales_problems": ["线索不足", "价值表达不清", "竞争比价", "决策链复杂"],
+  "discovery_dimensions": ["核心产品", "目标客户", "当前获客方式", "销售周期", "增长目标"],
+  "operating_pain_points": ["优质线索不稳定", "品牌认知不足", "公开内容难支持销售"],
+  "geo_transition_logic": ["先了解真实业务增长问题", "再确认潜客如何搜索和比较", "最后自然转入生成式搜索环境中的内容可见度建设"]
+}

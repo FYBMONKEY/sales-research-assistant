@@ -1,0 +1,10 @@
+{
+  "name": "saas", "display_name": "SaaS", "match_keywords": ["SaaS", "软件", "云平台", "订阅", "数字化平台"],
+  "typical_business_model": ["订阅制", "按账号或用量计费", "实施与增值服务"],
+  "owner_concerns": ["获客成本", "续费率", "销售周期", "产品差异化", "渠道效率"],
+  "acquisition_channels": ["内容营销", "搜索", "生态合作", "活动", "销售开发"],
+  "common_sales_problems": ["功能同质化", "试用转化低", "决策链长", "价值证明困难"],
+  "discovery_dimensions": ["核心客群", "客单价", "续费与扩容", "线索来源", "竞争替换"],
+  "operating_pain_points": ["内容难形成稳定线索", "行业方案不够具体", "品牌心智弱"],
+  "geo_transition_logic": ["从潜客如何搜索解决方案切入", "确认品牌在比较环节的可见度", "讨论生成式搜索的内容与信源建设"]
+}

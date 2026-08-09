@@ -1,0 +1,10 @@
+{
+  "name": "education", "display_name": "教育", "match_keywords": ["教育", "培训", "学校", "课程", "教培"],
+  "typical_business_model": ["课程收费", "学校项目", "平台订阅", "校企合作"],
+  "owner_concerns": ["招生", "续费", "口碑", "政策合规", "课程差异化"],
+  "acquisition_channels": ["口碑转介绍", "内容平台", "搜索", "校园合作", "公开课"],
+  "common_sales_problems": ["线索质量波动", "信任建立慢", "课程同质化"],
+  "discovery_dimensions": ["目标学员", "招生区域", "转化周期", "课程优势", "决策人"],
+  "operating_pain_points": ["获客成本高", "品牌内容碎片化", "家长或采购方比较困难"],
+  "geo_transition_logic": ["从目标用户的课程比较路径切入", "确认专业内容和口碑证据", "讨论生成式搜索场景中的可信呈现"]
+}

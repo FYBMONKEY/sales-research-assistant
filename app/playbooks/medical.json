@@ -1,0 +1,10 @@
+{
+  "name": "medical", "display_name": "医疗健康", "match_keywords": ["医疗", "医药", "医院", "器械", "诊断", "健康"],
+  "typical_business_model": ["产品销售", "医院准入", "经销网络", "专业服务"],
+  "owner_concerns": ["合规", "准入周期", "临床证据", "渠道覆盖", "品牌信任"],
+  "acquisition_channels": ["学术会议", "经销渠道", "医院拜访", "专业媒体"],
+  "common_sales_problems": ["决策链复杂", "合规表达限制", "教育成本高"],
+  "discovery_dimensions": ["核心科室", "准入进度", "渠道结构", "证据资产", "目标区域"],
+  "operating_pain_points": ["市场教育慢", "专业信息分散", "差异化难被理解"],
+  "geo_transition_logic": ["先确认合规边界与专业内容", "再讨论采购方的信息验证路径", "最后探讨可信公开信源的建设"]
+}

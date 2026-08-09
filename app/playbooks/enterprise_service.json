@@ -1,0 +1,10 @@
+{
+  "name": "enterprise_service", "display_name": "企业服务", "match_keywords": ["企业服务", "咨询", "人力资源", "财税", "法律服务", "营销服务", "检测认证"],
+  "typical_business_model": ["项目制服务", "年度顾问", "标准服务包"],
+  "owner_concerns": ["高质量商机", "专业信任", "交付复制", "客户留存"],
+  "acquisition_channels": ["转介绍", "内容营销", "行业活动", "渠道合作", "定向开发"],
+  "common_sales_problems": ["服务价值难标准化", "过度依赖个人资源", "案例说服力不足"],
+  "discovery_dimensions": ["理想客户画像", "决策触发点", "服务客单价", "成交周期", "案例资产"],
+  "operating_pain_points": ["线索不稳定", "专业内容产出慢", "客户难快速建立信任"],
+  "geo_transition_logic": ["从客户如何验证专业能力切入", "确认内容与案例的公开分布", "讨论生成式搜索中的权威信源呈现"]
+}

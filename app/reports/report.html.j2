@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ report.company_name }}｜客户调研报告</title>
+  <style>
+    :root { --paper:#f7f6f2; --surface:#fff; --ink:#202523; --muted:#68716c; --line:#dcded9; --accent:#356a57; --accent-soft:#e8f0eb; --warn:#986b28; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .topbar { position:sticky; top:0; z-index:10; border-bottom:1px solid var(--line); background:rgba(247,246,242,.97); }
+    .nav { max-width:1120px; margin:auto; display:flex; gap:22px; padding:10px 28px; overflow:auto; white-space:nowrap; font-size:12px; }
+    .nav a { color:#4b5550; }
+    main { max-width:1120px; margin:0 auto; padding:36px 28px 72px; }
+    header { padding-bottom:26px; border-bottom:2px solid var(--ink); }
+    .eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.12em; }
+    h1 { margin:7px 0 15px; font-size:30px; line-height:1.25; font-weight:680; }
+    .meta { display:flex; flex-wrap:wrap; gap:8px 26px; color:var(--muted); font-size:13px; }
+    section { scroll-margin-top:55px; padding:32px 0; border-bottom:1px solid var(--line); }
+    .section-title { display:grid; grid-template-columns:42px 1fr; gap:12px; align-items:start; margin-bottom:22px; }
+    .section-no { color:var(--accent); font:600 13px/1.5 ui-monospace,monospace; padding-top:4px; }
+    h2 { margin:0; font-size:21px; line-height:1.35; }
+    h3 { margin:22px 0 9px; font-size:15px; }
+    p { margin:7px 0; }
+    .lead { max-width:860px; font-size:18px; line-height:1.65; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 34px; }
+    .fact-row { display:grid; grid-template-columns:120px 1fr; gap:15px; padding:10px 0; border-top:1px solid #ecece8; }
+    .fact-row:first-child { border-top:0; }
+    .label { color:var(--muted); font-size:12px; padding-top:2px; }
+    ul { margin:5px 0 12px; padding-left:20px; }
+    li { margin:5px 0; }
+    .cite { margin-left:3px; font-size:11px; font-weight:700; vertical-align:super; }
+    .judgement { margin:18px 0; border-left:3px solid var(--accent); padding:12px 16px; background:var(--accent-soft); }
+    .judgement .tag { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.06em; }
+    .unknown { color:var(--muted); }
+    table { width:100%; border-collapse:collapse; margin:14px 0 24px; background:var(--surface); font-size:12px; }
+    th, td { border:1px solid var(--line); padding:10px 11px; text-align:left; vertical-align:top; min-width:130px; }
+    th { background:#efefeb; font-weight:650; }
+    .competitor { padding:16px 0; border-top:1px solid var(--line); }
+    .competitor h3 { margin:0 0 8px; }
+    .script-block { position:relative; margin:12px 0; padding:16px 76px 16px 18px; border:1px solid var(--line); background:var(--surface); }
+    .script-block strong { display:block; margin-bottom:7px; font-size:12px; color:var(--muted); }
+    button.copy { position:absolute; right:12px; top:12px; border:1px solid #c8ccc8; background:#f8f8f5; color:#3f4843; padding:5px 10px; border-radius:3px; cursor:pointer; font-size:12px; }
+    button.copy:hover { border-color:var(--accent); color:var(--accent); }
+    .source { display:grid; grid-template-columns:52px 1fr 180px; gap:14px; padding:13px 0; border-top:1px solid var(--line); }
+    .source-id { font:600 12px/1.6 ui-monospace,monospace; color:var(--accent); }
+    .source-title { font-weight:600; }
+    .source-notes { color:var(--muted); font-size:12px; }
+    .source-action { text-align:right; font-size:12px; overflow-wrap:anywhere; }
+    .footer-note { color:var(--muted); font-size:12px; margin-top:24px; }
+    @media (max-width:760px) { main{padding:24px 18px 50px}.grid{grid-template-columns:1fr}.fact-row{grid-template-columns:95px 1fr}.source{grid-template-columns:45px 1fr}.source-action{grid-column:2;text-align:left}table{display:block;overflow-x:auto} }
+    @media print { .topbar,button.copy{display:none} body{background:#fff} main{max-width:none;padding:0} section{break-inside:avoid} }
+  </style>
+</head>
+<body>
+  <div class="topbar"><nav class="nav">
+    <a href="#business">客户业务</a><a href="#stage">客户现状</a><a href="#competitors">竞争对手</a><a href="#landscape">竞争态势</a><a href="#script">电话作战</a><a href="#sources">信源</a>
+  </nav></div>
+  <main>
+    <header>
+      <div class="eyebrow">客户调研报告</div>
+      <h1>{{ report.company_name }}</h1>
+      <div class="meta">
+        <span>联系人：{{ report.contact_name or '未填写' }}</span><span>行业：{{ report.industry }}</span>
+        <span>调研时间：{{ report.researched_at[:16].replace('T',' ') }}</span><span>有效信源：{{ report.sources|length }}</span>
+      </div>
+    </header>
+
+    <section id="business">
+      <div class="section-title"><span class="section-no">01</span><h2>客户是做什么的</h2></div>
+      <p class="lead">{{ report.facts.one_sentence_business|evidence }} {{ report.facts.one_sentence_business|citations(source_map) }}</p>
+      <div class="grid">
+        <div>
+          <h3>主营业务</h3>
+          <ul>{% for item in report.facts.main_business %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
+          <h3>主要产品</h3>
+          <ul>{% for item in report.facts.products %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
+          <h3>解决方案</h3>
+          <ul>{% for item in report.facts.solutions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
+        </div>
+        <div>
+          <h3>客户是谁</h3>
+          <ul>{% for item in report.facts.customer_types %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% endfor %}{% for item in report.facts.customer_industries %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}{% if not report.facts.customer_types %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}</ul>
+          <h3>业务模式</h3>
+          <ul>{% for item in report.facts.business_model %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul>
+          <h3>市场范围</h3>
+          <ul>{% for item in report.facts.markets %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% endfor %}{% for item in report.facts.regions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}{% if not report.facts.markets %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage">
+      <div class="section-title"><span class="section-no">02</span><h2>客户目前做到哪</h2></div>
+      <div class="grid">
+        <div>
+          <div class="fact-row"><span class="label">业务状态</span><span>{{ report.analysis.business_maturity|evidence }} {{ report.analysis.business_maturity|citations(source_map) }}</span></div>
+          <div class="fact-row"><span class="label">产品状态</span><span>{{ report.analysis.product_portfolio|evidence }} {{ report.analysis.product_portfolio|citations(source_map) }}</span></div>
+          <div class="fact-row"><span class="label">客户拓展</span><span>{{ report.analysis.customer_expansion|evidence }} {{ report.analysis.customer_expansion|citations(source_map) }}</span></div>
+          <div class="fact-row"><span class="label">市场状态</span><span>{{ report.analysis.regional_market|evidence }} {{ report.analysis.regional_market|citations(source_map) }}</span></div>
+        </div>
+        <div>
+          <h3>近期动作</h3>
+          <ul>{% for item in report.facts.recent_actions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% endfor %}{% for item in report.facts.recent_market_moves %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}{% if not report.facts.recent_actions %}<li class="unknown">暂未发现明确公开证据</li>{% endif %}{% endfor %}</ul>
+        </div>
+      </div>
+      <div class="judgement"><div class="tag">综合公开信息判断</div><p>{{ report.analysis.current_stage_summary|evidence }} {{ report.analysis.current_stage_summary|citations(source_map) }}</p></div>
+      <h3>判断依据</h3>
+      <ul>{% for item in report.analysis.reasoning_evidence %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">证据不足，暂不作进一步推断</li>{% endfor %}</ul>
+    </section>
+
+    <section id="competitors">
+      <div class="section-title"><span class="section-no">03</span><h2>主要竞争对手</h2></div>
+      {% for competitor in report.competitors %}
+      <article class="competitor">
+        <h3>{{ competitor.qualification.name }}</h3>
+        <div class="fact-row"><span class="label">主营方向</span><span>{{ competitor.facts.one_sentence_business|evidence }} {{ competitor.facts.one_sentence_business|citations(source_map) }}</span></div>
+        <div class="fact-row"><span class="label">竞对依据</span><span>{{ competitor.qualification.reason }} {{ competitor.qualification|citations(source_map) }}</span></div>
+        <div class="fact-row"><span class="label">证据置信度</span><span>{{ (competitor.qualification.confidence * 100)|round|int }}%</span></div>
+      </article>
+      {% else %}<p class="unknown">暂未发现足够公开证据支持的主要竞争对手，未强行补足三家。</p>{% endfor %}
+    </section>
+
+    <section id="comparison">
+      <div class="section-title"><span class="section-no">04</span><h2>竞争对手目前做到哪</h2></div>
+      {% if report.competitive_analysis.comparison_rows %}
+      <table><thead><tr><th>对比维度</th><th>{{ report.company_name }}</th>{% for c in report.competitors %}<th>{{ c.qualification.name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in report.competitive_analysis.comparison_rows %}<tr><th>{{ row.dimension }}</th><td>{{ row.target }} {{ row|citations(source_map) }}</td>{% for c in report.competitors %}<td>{{ row.competitors.get(c.qualification.name, '暂未发现明确公开证据') }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+      {% else %}<p class="unknown">竞对公开证据不足，暂不生成可能误导的横向对比。</p>{% endif %}
+      {% for competitor in report.competitors %}<div class="judgement"><div class="tag">综合公开信息判断 · {{ competitor.qualification.name }}</div><p>{{ competitor.analysis.current_stage_summary|evidence }} {{ competitor.analysis.current_stage_summary|citations(source_map) }}</p></div>{% endfor %}
+    </section>
+
+    <section id="landscape">
+      <div class="section-title"><span class="section-no">05</span><h2>客户 VS 竞对</h2></div>
+      <div class="grid">
+        <div><h3>客户相对领先</h3><ul>{% for item in report.competitive_analysis.target_advantages %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
+        <div><h3>与同行接近</h3><ul>{% for item in report.competitive_analysis.similar_positions %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
+        <div><h3>同行走得更快</h3><ul>{% for item in report.competitive_analysis.competitors_moving_faster %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
+        <div><h3>近期值得关注的变化</h3><ul>{% for item in report.competitive_analysis.recent_changes_to_watch %}<li>{{ item|evidence }} {{ item|citations(source_map) }}</li>{% else %}<li class="unknown">暂未发现明确公开证据</li>{% endfor %}</ul></div>
+      </div>
+      <p class="footer-note">以上为综合公开信息判断，不代表企业官方表述。</p>
+    </section>
+
+    <section id="script">
+      <div class="section-title"><span class="section-no">06</span><h2>电话作战</h2></div>
+      <div class="fact-row"><span class="label">推荐主题</span><span><strong>{{ report.sales_script.recommended_topic }}</strong><br>{{ report.sales_script.why_recommended }}</span></div>
+      <div class="script-block"><strong>30 秒开场</strong><div>{{ report.sales_script.opening_30s }}</div><button class="copy">复制</button></div>
+      <div class="script-block"><strong>第一轮探需</strong><div>{% for text in report.sales_script.discovery_questions %}{{ loop.index }}. {{ text }}<br>{% endfor %}</div><button class="copy">复制</button></div>
+      <div class="script-block"><strong>深层探需</strong><div>{% for text in report.sales_script.deep_discovery_questions %}{{ loop.index }}. {{ text }}<br>{% endfor %}</div><button class="copy">复制</button></div>
+      <div class="script-block"><strong>同行切入</strong><div>{{ report.sales_script.competitor_transition }}</div><button class="copy">复制</button></div>
+      <div class="script-block"><strong>GEO 过渡</strong><div>{{ report.sales_script.geo_transition }}</div><button class="copy">复制</button></div>
+      <h3>异议处理</h3>
+      {% for objection,response in report.sales_script.objection_handling.items() %}<div class="script-block"><strong>{{ objection }}</strong><div>{{ response }}</div><button class="copy">复制</button></div>{% endfor %}
+      <div class="script-block"><strong>邀约话术</strong><div>{{ report.sales_script.meeting_invitation }}</div><button class="copy">复制</button></div>
+    </section>
+
+    <section id="sources">
+      <div class="section-title"><span class="section-no">07</span><h2>信息来源</h2></div>
+      {% for source in report.sources %}
+      <div class="source" id="{{ source.source_id }}">
+        <div class="source-id">{{ source.source_id }}</div>
+        <div><div class="source-title">{{ source.title }}</div><div class="source-notes">{{ source.source_type }} · {{ source.domain }}{% if source.supports %}<br>支持：{{ source.supports|join('；') }}{% endif %}</div></div>
+        <div class="source-action"><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">访问原网页 ↗</a></div>
+      </div>
+      {% else %}<p class="unknown">未保留有效公开信源。</p>{% endfor %}
+      <p class="footer-note">报告仅基于生成时可检索的公开信息。建议在重要沟通前点击原网页复核时效性与上下文。</p>
+    </section>
+  </main>
+  <script>
+    document.querySelectorAll('button.copy').forEach(function(button){
+      button.addEventListener('click', async function(){
+        var block = button.parentElement.cloneNode(true); var copiedButton = block.querySelector('button'); if(copiedButton) copiedButton.remove();
+        try { await navigator.clipboard.writeText(block.innerText.trim()); button.textContent='已复制'; }
+        catch(e) { var range=document.createRange(); range.selectNodeContents(button.parentElement); var selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(range); document.execCommand('copy'); selection.removeAllRanges(); button.textContent='已复制'; }
+        setTimeout(function(){button.textContent='复制'},1200);
+      });
+    });
+  </script>
+</body>
+</html>
