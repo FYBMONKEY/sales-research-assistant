@@ -205,8 +205,36 @@ JSON 示例：
 
 ## 技术架构
 
+当前 V1 保留 PySide6 界面、后台 Worker 与 `ResearchService` 的稳定调用边界，内部研究流水线升级为 LangGraph 的确定性、有状态工作流。节点及其连线由代码显式定义，执行顺序与条件分支可预测，属于固定的业务流程编排。
+
+```mermaid
+flowchart TB
+    UI["PySide6 UI"] --> Worker["QThread Worker"]
+    Worker --> Facade["ResearchService Facade"]
+    Facade --> Graph["LangGraph StateGraph"]
+    Graph --> Nodes["Research Nodes"]
+    Nodes --> Services["Existing Tavily / DeepSeek / services"]
+    Services --> Models["Pydantic structured validation"]
+    Models --> Report["Jinja2 HTML report"]
+
+    subgraph CompetitorFlow["StateGraph 内的竞对研究流程"]
+        direction LR
+        Discovery["competitor_discovery"] --> CompetitorResearch["competitor_research subgraph"]
+        CompetitorResearch --> CompetitiveAnalysis["competitive_analysis"]
+    end
+
+    Graph --> Discovery
+    CompetitiveAnalysis --> Nodes
+```
+
+- **State / Runtime 分离**：`ResearchState` 只保存可序列化、可恢复的业务数据；`ResearchRuntime` 持有 Tavily、DeepSeek 等服务实例，以及回调、取消信号等仅在本次运行中有效的依赖，运行时对象不会写入检查点。
+- **SQLite 检查点**：LangGraph 将工作流检查点持久化到本地 `data/langgraph_checkpoints.sqlite`；每次调研创建独立的 UUID `thread_id`，隔离不同任务的状态并为中断恢复提供稳定标识。数据库及其 WAL/SHM 文件已被 Git 忽略。
+- **确定性编排**：企业研究、近期动作、竞对发现、竞对研究子图、竞争分析、话术与报告节点按显式边执行；竞对链路固定为 `competitor_discovery` → `competitor_research subgraph` → `competitive_analysis`。
+- **V1 兼容边界**：UI 和 Worker 仍通过 `ResearchService` Facade 发起任务，既有 Tavily、DeepSeek、竞对、话术与报告服务继续复用，升级集中在流程编排层。
+
 ```text
 app/
+  graph/        LangGraph State、Runtime、节点、子图与 SQLite 检查点
   models/       Pydantic 核心数据模型
   playbooks/    制造业、SaaS、教育、医疗等行业话术模板
   prompts/      结构化研究与销售分析 Prompt
@@ -224,6 +252,8 @@ main.py         应用入口
 主要技术：
 
 - PySide6：桌面界面
+- LangGraph：确定性有状态研究工作流与竞对研究子图
+- SQLite：LangGraph 本地检查点持久化
 - Tavily Python SDK：公开网页搜索与正文提取
 - OpenAI Python SDK：调用 DeepSeek 的 OpenAI 兼容 API
 - Pydantic：结构化数据校验

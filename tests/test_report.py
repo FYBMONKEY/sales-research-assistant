@@ -33,3 +33,40 @@ def test_render_standalone_html_with_clickable_source_and_copy_button(tmp_path):
     assert '多源产品</a> <span class="source-cites"' in html
     assert html.count('class="source-cites"') == 1
     assert "https://example.com" in html
+
+
+def test_render_escapes_untrusted_values_in_plain_template_interpolations(tmp_path):
+    company_name = "公司<script>company_payload</script>"
+    contact_name = "联系人<script>contact_payload</script>"
+    opening_30s = "开场<script>script_payload</script>"
+    source_title = "信源<script>source_payload</script>"
+    report = ReportData(
+        company_name=company_name,
+        contact_name=contact_name,
+        facts=CompanyFacts(company_name=company_name),
+        sales_script=SalesScript(opening_30s=opening_30s),
+        sources=[
+            Source(
+                source_id="S001",
+                title=source_title,
+                url="https://example.com",
+                domain="example.com",
+            )
+        ],
+    )
+
+    destination = tmp_path / "escaped-report.html"
+    ReportService().render(report, destination)
+    html = destination.read_text(encoding="utf-8")
+
+    expected_escaped_values = [
+        "公司&lt;script&gt;company_payload&lt;/script&gt;",
+        "联系人&lt;script&gt;contact_payload&lt;/script&gt;",
+        "开场&lt;script&gt;script_payload&lt;/script&gt;",
+        "信源&lt;script&gt;source_payload&lt;/script&gt;",
+    ]
+    for escaped_value in expected_escaped_values:
+        assert escaped_value in html
+
+    for raw_value in (company_name, contact_name, opening_30s, source_title):
+        assert raw_value not in html

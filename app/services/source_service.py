@@ -16,6 +16,20 @@ class SourceRepository:
     def sources(self) -> list[Source]:
         return list(self._by_url.values())
 
+    def replace_sources(self, sources: list[Source | dict[str, Any]]) -> None:
+        """Replace repository contents with previously serialized sources."""
+        restored: dict[str, Source] = {}
+        for item in sources:
+            source = item if isinstance(item, Source) else Source.model_validate(item)
+            restored[self.canonical_url(source.url)] = source
+        self._by_url = restored
+
+    @classmethod
+    def from_sources(cls, sources: list[Source | dict[str, Any]]) -> SourceRepository:
+        repository = cls()
+        repository.replace_sources(sources)
+        return repository
+
     def add_results(self, results: list[dict[str, Any]], company_name: str = "") -> list[Source]:
         added: list[Source] = []
         for item in results:
@@ -98,4 +112,3 @@ class SourceRepository:
         if any(word in text for word in ("招聘", "job", "career")):
             return "招聘信息"
         return "公开网页"
-

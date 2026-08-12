@@ -65,10 +65,12 @@ def test_full_pipeline_with_mocked_external_apis(monkeypatch, tmp_path):
         deepseek_api_key="test",
         output_dir=str(tmp_path),
     )
-    outcome = module.ResearchService(settings).research_company("测试设备有限公司", "张总")
+    outcome = module.ResearchService(
+        settings,
+        checkpoint_path=tmp_path / "langgraph_checkpoints.sqlite",
+    ).research_company("测试设备有限公司", "张总")
     assert outcome.company_name == "测试设备有限公司"
     assert (tmp_path / "测试设备有限公司_张总.html").exists()
     assert (tmp_path / "测试设备有限公司_张总.json").exists()
     debug_files = {path.name for path in (tmp_path / "_debug").rglob("*.json")}
     assert {"company_facts.json", "analysis.json", "sales_script.json", "report.json"} <= debug_files
-
