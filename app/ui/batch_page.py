@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.config import AppSettings
+from app.ui.competitor_scope_widget import CompetitorScopeWidget
 from app.ui.styles import COLORS, TABLE_ROW_HEIGHT
 from app.ui.widgets import metric, page_header, panel, scroll_page, section_header
 from app.utils.parsers import parse_customer_file, parse_customer_text
@@ -85,6 +86,9 @@ class BatchResearchPage(QWidget):
         toolbar.addWidget(self.start_button)
         toolbar.addWidget(self.cancel_button)
         root.addLayout(toolbar)
+
+        self.scope_widget = CompetitorScopeWidget()
+        root.addWidget(self.scope_widget)
 
         stats_panel, stats = panel()
         stats_panel.setObjectName("metricsStrip")
@@ -200,6 +204,11 @@ class BatchResearchPage(QWidget):
             QMessageBox.information(self, "请先完成设置", "缺少：" + "、".join(missing) + "。即将打开设置页。")
             self.settings_requested.emit()
             return
+        scope_error = self.scope_widget.validation_message()
+        if scope_error:
+            QMessageBox.warning(self, "竞对范围不完整", scope_error)
+            return
+        scope_config = self.scope_widget.scope_config()
         self.completed = self.failed = 0
         self.log_view.clear()
         for row in range(self.table.rowCount()):
@@ -209,7 +218,11 @@ class BatchResearchPage(QWidget):
         self._update_stats()
         self._set_running(True)
         self.thread = QThread(self)
-        self.worker = BatchResearchWorker(settings, list(self.customers))
+        self.worker = BatchResearchWorker(
+            settings,
+            list(self.customers),
+            scope_config=scope_config,
+        )
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
         self.worker.company_started.connect(self._company_started)
@@ -273,6 +286,7 @@ class BatchResearchPage(QWidget):
             self.thread.quit()
 
     def _thread_finished(self) -> None:
+        self._set_running(False)
         if self.worker:
             self.worker.deleteLater()
         if self.thread:
@@ -283,6 +297,7 @@ class BatchResearchPage(QWidget):
     def _set_running(self, running: bool) -> None:
         for widget in (self.import_button, self.paste_button, self.clear_button, self.start_button):
             widget.setEnabled(not running)
+        self.scope_widget.set_controls_enabled(not running)
         self.cancel_button.setEnabled(running)
 
     def _update_stats(self) -> None:

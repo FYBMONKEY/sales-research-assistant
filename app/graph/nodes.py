@@ -12,11 +12,18 @@ from app.models.schemas import (
     BusinessAnalysis,
     CompanyFacts,
     CompetitiveAnalysis,
+    CompetitorQualification,
+    CompetitorScopeConfig,
+    CompetitorScopeTier,
     CompetitorSearchPlan,
     CompetitorSelection,
     ReportData,
     SalesScript,
     Source,
+)
+from app.services.competitor_scope_service import (
+    build_scope_tiers,
+    scope_display_label,
 )
 from app.prompts.research_prompts import (
     ANALYST_SYSTEM,
@@ -210,6 +217,12 @@ def recent_activity_node(
     }
 
 
+def _scope_context(tier: CompetitorScopeTier, requested_scope: str) -> dict[str, Any]:
+    context = tier.model_dump(mode="json")
+    context["requested_scope"] = requested_scope
+    return context
+
+
 def competitor_discovery_node(
     state: ResearchState, runtime: Runtime[ResearchRuntime]
 ) -> ResearchState:
@@ -220,33 +233,94 @@ def competitor_discovery_node(
     company_name = state["company_name"]
     facts = CompanyFacts.model_validate(state["company_facts"])
 
-    context.check_cancelled()
-    plan = context.competitors.build_search_plan(company_name, facts)
-    context.check_cancelled()
-    queries = plan.keywords + [f'"{company_name}" 同行业', f'"{company_name}" 竞争对手']
-    search_queries(context, queries[:7], raw_results, company_name, max_results=6)
+    scope_config = CompetitorScopeConfig.model_validate(state.get("competitor_scope") or {})
+    requested_scope = state.get("requested_scope") or scope_display_label(scope_config)
+    tiers = build_scope_tiers(scope_config)
+    context.log(f"竞对范围：{scope_display_label(scope_config)}")
+
+    confirmed: list[CompetitorQualification] = []
+    rounds: list[dict[str, Any]] = []
+    searched_tiers: list[CompetitorScopeTier] = []
+    search_plan: CompetitorSearchPlan | None = None
+
+    for tier in tiers:
+        context.check_cancelled()
+        if len(confirmed) >= 3:
+            break
+        searched_tiers.append(tier)
+        if tier.from_expansion:
+            context.log(f"{searched_tiers[-2].label}候选不足，已扩大到{tier.label}")
+        context.log(f"正在按{tier.label}范围发现竞争对手")
+
+        scope_context = _scope_context(tier, requested_scope)
+        search_plan = context.competitors.build_search_plan(company_name, facts, scope_context)
+        context.check_cancelled()
+        queries = context.competitors.build_discovery_queries(
+            company_name, search_plan, scope_context
+        )
+        search_queries(context, queries, raw_results, company_name, max_results=6)
+
+        remaining = 3 - len(confirmed)
+        selection = context.competitors.select(
+            company_name,
+            facts,
+            context.sources.sources,
+            scope_context=scope_context,
+            excluded_competitors=[item.name for item in confirmed],
+            limit=remaining,
+        )
+        context.check_cancelled()
+        for qualification in selection.competitors:
+            qualification.from_expansion = tier.from_expansion
+            qualification.requested_scope = requested_scope
+        confirmed.extend(selection.competitors)
+        rounds.append(
+            {
+                "tier": tier.label,
+                "level": tier.level,
+                "from_expansion": tier.from_expansion,
+                "query_count": len(queries),
+                "candidate_count": len(selection.competitors),
+                "confirmed": [item.name for item in selection.competitors],
+            }
+        )
+        context.log(f"{tier.label}范围确认 {len(selection.competitors)} 家可靠竞对")
+
+    confirmed = confirmed[:3]
+    selection = CompetitorSelection(competitors=confirmed)
     candidate_sources = context.sources.sources
-    context.check_cancelled()
-    selection = context.competitors.select(company_name, facts, candidate_sources)
-    context.check_cancelled()
+    serialized_candidates = [source.model_dump(mode="json") for source in candidate_sources]
+
+    effective_scope = searched_tiers[-1].label if searched_tiers else requested_scope
+    expansion_path = [tier.label for tier in searched_tiers]
+    scope_expanded = len(expansion_path) > 1
+
     context.dump(
         "competitor_candidates.json",
         {
-            "search_plan": plan.model_dump(mode="json"),
+            "search_plan": search_plan.model_dump(mode="json") if search_plan else {},
             "selection": selection.model_dump(mode="json"),
+            "requested_scope": requested_scope,
+            "effective_scope": effective_scope,
+            "scope_expansion_path": expansion_path,
+            "scope_expanded": scope_expanded,
+            "discovery_rounds": rounds,
         },
     )
-    context.log(f"筛选出 {len(selection.competitors)} 家有证据支持的主要竞争对手")
+    context.log(f"筛选出 {len(confirmed)} 家有证据支持的主要竞争对手")
     context.complete("competitor_discovery")
-    serialized_candidates = [source.model_dump(mode="json") for source in candidate_sources]
     return {
         "raw_search_results": raw_results,
         "sources": _serialize_sources(context),
-        "competitor_search_plan": plan.model_dump(mode="json"),
+        "competitor_search_plan": search_plan.model_dump(mode="json") if search_plan else {},
         "competitor_candidate_sources": serialized_candidates,
         "competitor_candidate_source_ids": [source.source_id for source in candidate_sources],
         "competitor_selection": selection.model_dump(mode="json"),
-        "competitors": [item.model_dump(mode="json") for item in selection.competitors],
+        "competitors": [item.model_dump(mode="json") for item in confirmed],
+        "competitor_discovery_rounds": rounds,
+        "effective_scope": effective_scope,
+        "scope_expansion_path": expansion_path,
+        "scope_expanded": scope_expanded,
         "current_step": "competitor_discovery",
     }
 
@@ -346,6 +420,13 @@ def report_node(
         sales_script=SalesScript.model_validate(state["sales_script"]),
         sources=context.sources.sources,
         playbook_name=str(state["matched_playbook"]["name"]),
+        competitor_scope=CompetitorScopeConfig.model_validate(
+            state.get("competitor_scope") or {}
+        ),
+        requested_scope=state.get("requested_scope", "全国（中国市场）"),
+        effective_scope=state.get("effective_scope", "全国（中国市场）"),
+        scope_expansion_path=state.get("scope_expansion_path") or ["全国（中国市场）"],
+        scope_expanded=state.get("scope_expanded", False),
     )
     context.sources.annotate_supports(report.model_dump(mode="json"))
     report.sources = context.sources.sources

@@ -15,6 +15,12 @@ EXPECTED_STATE_FIELDS = {
     "company_facts",
     "business_analysis",
     "competitor_search_plan",
+    "competitor_scope",
+    "requested_scope",
+    "effective_scope",
+    "scope_expansion_path",
+    "scope_expanded",
+    "competitor_discovery_rounds",
     "competitor_candidate_sources",
     "competitor_candidate_source_ids",
     "competitor_selection",
@@ -93,6 +99,14 @@ def test_fully_populated_research_state_round_trips_through_standard_json():
         "company_facts": {"company_name": "示例设备有限公司"},
         "business_analysis": {"current_stage_summary": {"fact": "扩张期"}},
         "competitor_search_plan": {"keywords": ["工业设备厂商"]},
+        "competitor_scope": {"mode": "china"},
+        "requested_scope": "全国（中国市场）",
+        "effective_scope": "全国（中国市场）",
+        "scope_expansion_path": ["全国（中国市场）"],
+        "scope_expanded": False,
+        "competitor_discovery_rounds": [
+            {"tier": "全国（中国市场）", "query_count": 3}
+        ],
         "competitor_candidate_sources": [{"source_id": "S001"}],
         "competitor_candidate_source_ids": ["S001"],
         "competitor_selection": {

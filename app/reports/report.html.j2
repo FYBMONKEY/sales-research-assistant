@@ -222,6 +222,31 @@
     </ul>
   {%- endmacro %}
 
+  {% macro scope_label(value) -%}
+    {%- set labels = {
+      'city': '市级范围',
+      'province': '省级范围',
+      'china': '全国（中国市场）',
+      'national': '全国（中国市场）',
+      'global': '全球',
+      'custom': '自定义范围'
+    } -%}
+    {{- labels.get(value, value or '未记录') -}}
+  {%- endmacro %}
+
+  {% macro scope_match_label(value) -%}
+    {%- set labels = {
+      'market_coverage': '官方市场覆盖',
+      'headquarters': '总部或注册地址',
+      'branch': '分支或服务网点',
+      'customer_case': '当地客户案例',
+      'project': '当地项目或合作',
+      'channel': '渠道覆盖',
+      'unknown': '暂未确认'
+    } -%}
+    {{- labels.get(value, value or '暂未确认') -}}
+  {%- endmacro %}
+
   <div class="topbar"><nav class="nav" aria-label="报告章节">
     <span class="nav-mark">SALES BRIEF</span>
     <a href="#summary">作战摘要</a><a href="#business">企业画像</a><a href="#stage">客户现状</a>
@@ -326,6 +351,17 @@
 
     <section id="competitors">
       <div class="section-title"><span class="section-no">03</span><h2>主要竞争对手</h2><span class="section-hint">按业务重叠证据筛选</span></div>
+      {% set requested_scope = report.requested_scope|default('全国（中国市场）', true) %}
+      {% set effective_scope = report.effective_scope|default(requested_scope, true) %}
+      {% set expansion_path = report.scope_expansion_path|default([], true) %}
+      {% set scope_expanded = report.scope_expanded|default(false, true) %}
+      <div class="judgement" style="margin:0 0 18px">
+        <div class="tag">竞对检索范围</div>
+        <p>
+          请求：{{ scope_label(requested_scope) }} · 最终：{{ scope_label(effective_scope) }} · 扩圈：{{ '是' if scope_expanded else '否' }} · 路径：
+          {% if expansion_path %}{% for scope in expansion_path %}{% set path_value = scope.label|default(scope.level|default(scope, true), true) %}{{ scope_label(path_value) }}{% if not loop.last %} → {% endif %}{% endfor %}{% else %}{{ scope_label(effective_scope) }}{% endif %}
+        </p>
+      </div>
       <div class="competitor-grid">
         {% for competitor in report.competitors %}
         <article class="competitor-card">
@@ -333,6 +369,23 @@
           <div class="competitor-body">
               <div><div class="mini-label">主营方向</div><div class="competitor-copy">{{ competitor.facts.one_sentence_business|evidence_link(source_map) }} {{ competitor.facts.one_sentence_business|citations(source_map) }}</div></div>
               <div><div class="mini-label">为什么认为是竞对</div><div class="competitor-copy">{{ competitor.qualification|evidence_link(source_map, competitor.qualification.reason) }} {{ competitor.qualification|citations(source_map) }}</div></div>
+            {% set matched_region = competitor.qualification.matched_region|default('', true) %}
+            {% set match_type = competitor.qualification.scope_match_type|default('', true) %}
+            {% set match_reason = competitor.qualification.scope_match_reason|default('', true) %}
+            {% set scope_source_ids = competitor.qualification.scope_source_ids|default([], true) %}
+            {% set from_expansion = competitor.qualification.from_expansion|default(false, true) %}
+            {% if matched_region or match_type or match_reason or from_expansion %}
+              {% set scope_evidence = {'fact': match_reason, 'source_ids': scope_source_ids} %}
+              <div>
+                <div class="mini-label">地区匹配依据</div>
+                <div class="competitor-copy">
+                  {% if matched_region %}匹配地区：{{ scope_evidence|evidence_link(source_map, matched_region) }}{% endif %}
+                  {% if match_type %}{% if matched_region %}<br>{% endif %}匹配类型：{{ scope_match_label(match_type) }}{% endif %}
+                  {% if match_reason %}{% if matched_region or match_type %}<br>{% endif %}{{ scope_evidence|evidence_link(source_map, match_reason) }} {{ scope_evidence|citations(source_map) }}{% endif %}
+                  {% if from_expansion %}{% if matched_region or match_type or match_reason %}<br>{% endif %}来源：扩圈补充{% endif %}
+                </div>
+              </div>
+            {% endif %}
             <div><div class="mini-label">证据置信度</div><div class="confidence-row"><div class="confidence-track"><div class="confidence-fill" style="--confidence:{{ (competitor.qualification.confidence * 100)|round|int }}%"></div></div><div class="confidence-value">{{ (competitor.qualification.confidence * 100)|round|int }}%</div></div></div>
           </div>
         </article>

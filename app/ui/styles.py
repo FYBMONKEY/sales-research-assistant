@@ -107,6 +107,19 @@ QFrame#metricsStrip {
     border: 1px solid @border;
     border-radius: 5px;
 }
+QFrame#competitorScope {
+    background: @surface_subtle;
+    border: 1px solid @border;
+    border-radius: 5px;
+}
+QLabel#scopeWarning {
+    color: @danger;
+    background: @danger_soft;
+    border: 1px solid #E6CBC7;
+    border-radius: 4px;
+    padding: 7px 9px;
+    font-size: 12px;
+}
 QLabel#metricValue { font-size: 21px; font-weight: 600; color: @text_primary; }
 QLabel#metricLabel { color: @text_secondary; font-size: 11px; }
 

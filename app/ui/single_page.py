@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from app.config import AppSettings
 from app.services.research_service import STEPS
+from app.ui.competitor_scope_widget import CompetitorScopeWidget
 from app.ui.styles import COLORS, TABLE_ROW_HEIGHT
 from app.ui.widgets import field_group, page_header, panel, scroll_page, section_header
 from app.workers.research_worker import ResearchWorker
@@ -55,6 +56,8 @@ class SingleResearchPage(QWidget):
         fields.addWidget(field_group("公司名称", self.company_input, required=True), 2)
         fields.addWidget(field_group("负责人", self.contact_input), 1)
         form_box.addLayout(fields)
+        self.scope_widget = CompetitorScopeWidget()
+        form_box.addWidget(self.scope_widget)
         actions = QHBoxLayout()
         actions.setSpacing(8)
         self.start_button = QPushButton("开始调研")
@@ -129,11 +132,21 @@ class SingleResearchPage(QWidget):
             QMessageBox.information(self, "请先完成设置", "缺少：" + "、".join(missing) + "。即将打开设置页。")
             self.settings_requested.emit()
             return
+        scope_error = self.scope_widget.validation_message()
+        if scope_error:
+            QMessageBox.warning(self, "竞对范围不完整", scope_error)
+            return
+        scope_config = self.scope_widget.scope_config()
         self._reset_progress()
         self._set_running(True)
         self.report_path = None
         self.thread = QThread(self)
-        self.worker = ResearchWorker(settings, company, self.contact_input.text().strip())
+        self.worker = ResearchWorker(
+            settings,
+            company,
+            self.contact_input.text().strip(),
+            scope_config=scope_config,
+        )
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
         self.worker.step_started.connect(self._on_step_started)
@@ -190,6 +203,7 @@ class SingleResearchPage(QWidget):
             self.thread.quit()
 
     def _thread_finished(self) -> None:
+        self._set_running(False)
         if self.worker:
             self.worker.deleteLater()
         if self.thread:
@@ -201,6 +215,7 @@ class SingleResearchPage(QWidget):
         self.start_button.setEnabled(not running)
         self.company_input.setEnabled(not running)
         self.contact_input.setEnabled(not running)
+        self.scope_widget.set_controls_enabled(not running)
         self.cancel_button.setEnabled(running)
 
     def _reset_progress(self) -> None:

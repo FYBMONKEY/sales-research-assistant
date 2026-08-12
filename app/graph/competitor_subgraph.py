@@ -19,6 +19,7 @@ from app.models.schemas import (
     BusinessAnalysis,
     CompanyFacts,
     CompetitorProfile,
+    CompetitorScopeConfig,
     CompetitorSelection,
     Source,
 )
@@ -56,6 +57,27 @@ def _candidate_sources(
     ]
 
 
+def _competitor_queries(
+    name: str,
+    current_year: int,
+    scope_config: CompetitorScopeConfig,
+) -> list[str]:
+    queries = [
+        f'"{name}" 主营业务 产品 解决方案',
+        f'"{name}" 客户行业 客户案例',
+        f'"{name}" {current_year} {current_year - 1} 新产品 合作 展会',
+        f'"{name}" 海外 市场拓展',
+    ]
+    if scope_config.mode == "global":
+        queries.extend(
+            [
+                f'"{name}" products solutions customers',
+                f'"{name}" case study market expansion',
+            ]
+        )
+    return queries
+
+
 def research_competitors_node(
     state: ResearchState, runtime: Runtime[ResearchRuntime]
 ) -> ResearchState:
@@ -67,6 +89,9 @@ def research_competitors_node(
     )
     candidate_sources = _candidate_sources(state, context)
     current_year = state["current_year"]
+    scope_config = CompetitorScopeConfig.model_validate(
+        state.get("competitor_scope") or {}
+    )
     profiles: list[CompetitorProfile] = []
 
     for index, qualification in enumerate(selection.competitors, start=1):
@@ -77,12 +102,7 @@ def research_competitors_node(
         before = len(context.sources.sources)
         search_queries(
             context,
-            [
-                f'"{qualification.name}" 主营业务 产品 解决方案',
-                f'"{qualification.name}" 客户行业 客户案例',
-                f'"{qualification.name}" {current_year} {current_year - 1} 新产品 合作 展会',
-                f'"{qualification.name}" 海外 市场拓展',
-            ],
+            _competitor_queries(qualification.name, current_year, scope_config),
             raw_results,
             qualification.name,
         )

@@ -13,7 +13,7 @@ from app.graph.runtime import (
 )
 from app.graph.state import initial_research_state
 from app.graph.workflow import compile_research_graph
-from app.models.schemas import ResearchOutcome
+from app.models.schemas import CompetitorScopeConfig, ResearchOutcome
 from app.services.competitor_service import CompetitorService
 from app.services.deepseek_service import DeepSeekService
 from app.services.playbook_service import PlaybookService
@@ -53,6 +53,7 @@ class ResearchService:
         company_name: str,
         contact_name: str = "",
         output_root: Path | None = None,
+        scope_config: CompetitorScopeConfig | None = None,
     ) -> ResearchOutcome:
         company_name = company_name.strip()
         contact_name = contact_name.strip()
@@ -81,7 +82,14 @@ class ResearchService:
             output_root=resolved_output_root,
             debug_dir=debug_dir,
         )
-        initial_state = initial_research_state(company_name, contact_name)
+        scope_config = CompetitorScopeConfig.model_validate(
+            (scope_config or CompetitorScopeConfig()).model_dump(mode="json")
+        )
+        initial_state = initial_research_state(
+            company_name,
+            contact_name,
+            scope_config.model_dump(mode="json"),
+        )
 
         thread_id = new_thread_id()
         self.last_thread_id = thread_id
@@ -109,6 +117,7 @@ def research_company(
     settings: AppSettings | None = None,
     callbacks: ResearchCallbacks | None = None,
     output_root: Path | None = None,
+    scope_config: CompetitorScopeConfig | None = None,
 ) -> ResearchOutcome:
     """Single public entry point reused by both single and batch modes."""
 
@@ -120,6 +129,7 @@ def research_company(
         company_name,
         contact_name,
         output_root,
+        scope_config,
     )
 
 
