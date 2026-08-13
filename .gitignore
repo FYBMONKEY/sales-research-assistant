@@ -2,6 +2,8 @@
 .idea/
 .env
 settings.local.json
+/jixu.txt
+*.docx
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -12,4 +14,5 @@ dist/
 *.spec
 outputs/**
 !outputs/.gitkeep
-
+data/langgraph_checkpoints.sqlite*
+.tmp/

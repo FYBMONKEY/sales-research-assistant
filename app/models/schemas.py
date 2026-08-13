@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.models.competitor_scope import CompetitorScopeConfig, CompetitorScopeTier
 
 
 class StrictModel(BaseModel):
@@ -82,10 +84,25 @@ class CompetitorQualification(StrictModel):
     reason: str
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
     source_ids: list[str] = Field(default_factory=list)
+    requested_scope: str = "全国（中国市场）"
+    matched_region: str = "未知"
+    scope_match_type: Literal[
+        "market_coverage",
+        "headquarters",
+        "branch",
+        "customer_case",
+        "project",
+        "channel",
+        "unknown",
+    ] = "unknown"
+    scope_match_reason: str = "暂未发现明确的地区匹配证据"
+    scope_source_ids: list[str] = Field(default_factory=list)
+    from_expansion: bool = False
 
 
 class CompetitorSearchPlan(StrictModel):
     keywords: list[str] = Field(default_factory=list)
+    english_keywords: list[str] = Field(default_factory=list)
 
 
 class CompetitorSelection(StrictModel):
@@ -137,6 +154,13 @@ class ReportData(StrictModel):
     sales_script: SalesScript = Field(default_factory=SalesScript)
     sources: list[Source] = Field(default_factory=list)
     playbook_name: str = "general"
+    competitor_scope: CompetitorScopeConfig = Field(
+        default_factory=CompetitorScopeConfig
+    )
+    requested_scope: str = "全国（中国市场）"
+    effective_scope: str = "全国（中国市场）"
+    scope_expansion_path: list[str] = Field(default_factory=lambda: ["全国（中国市场）"])
+    scope_expanded: bool = False
 
 
 class ResearchOutcome(StrictModel):

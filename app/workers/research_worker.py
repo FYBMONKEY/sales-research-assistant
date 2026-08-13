@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot
 
 from app.config import AppSettings
+from app.models.schemas import CompetitorScopeConfig
 from app.services.research_service import (
     ResearchCallbacks,
     ResearchCancelled,
@@ -22,11 +23,18 @@ class ResearchWorker(QObject):
     finished = Signal(object)
     cancelled = Signal()
 
-    def __init__(self, settings: AppSettings, company_name: str, contact_name: str):
+    def __init__(
+        self,
+        settings: AppSettings,
+        company_name: str,
+        contact_name: str,
+        scope_config: CompetitorScopeConfig | None = None,
+    ):
         super().__init__()
         self.settings = settings
         self.company_name = company_name
         self.contact_name = contact_name
+        self.scope_config = scope_config
         self.cancel_event = threading.Event()
 
     @Slot()
@@ -38,9 +46,19 @@ class ResearchWorker(QObject):
             on_error=self.error.emit,
         )
         try:
-            outcome = ResearchService(
+            service = ResearchService(
                 self.settings, callbacks=callbacks, cancel_event=self.cancel_event
-            ).research_company(self.company_name, self.contact_name)
+            )
+            if self.scope_config is None:
+                # Preserve compatibility with V1 callers and test doubles that
+                # still expose the original two-argument facade method.
+                outcome = service.research_company(self.company_name, self.contact_name)
+            else:
+                outcome = service.research_company(
+                    self.company_name,
+                    self.contact_name,
+                    scope_config=self.scope_config,
+                )
         except ResearchCancelled:
             self.cancelled.emit()
         except Exception as exc:
@@ -63,10 +81,16 @@ class BatchResearchWorker(QObject):
     finished = Signal(str)
     cancelled = Signal()
 
-    def __init__(self, settings: AppSettings, customers: list[dict[str, str]]):
+    def __init__(
+        self,
+        settings: AppSettings,
+        customers: list[dict[str, str]],
+        scope_config: CompetitorScopeConfig | None = None,
+    ):
         super().__init__()
         self.settings = settings
         self.customers = customers
+        self.scope_config = scope_config
         self.cancel_event = threading.Event()
 
     @Slot()
@@ -91,9 +115,22 @@ class BatchResearchWorker(QObject):
                 on_log=lambda message, c=company: self.log.emit(f"[{c}] {message}"),
             )
             try:
-                outcome = ResearchService(
+                service = ResearchService(
                     self.settings, callbacks=callbacks, cancel_event=self.cancel_event
-                ).research_company(company, customer.get("contact_name", ""), batch_dir)
+                )
+                if self.scope_config is None:
+                    outcome = service.research_company(
+                        company,
+                        customer.get("contact_name", ""),
+                        batch_dir,
+                    )
+                else:
+                    outcome = service.research_company(
+                        company,
+                        customer.get("contact_name", ""),
+                        batch_dir,
+                        scope_config=self.scope_config,
+                    )
             except ResearchCancelled:
                 self.cancelled.emit()
                 return
