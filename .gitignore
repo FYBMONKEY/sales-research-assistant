@@ -2,6 +2,7 @@
 .idea/
 .env
 settings.local.json
+/jixu.txt
 *.docx
 __pycache__/
 *.py[cod]

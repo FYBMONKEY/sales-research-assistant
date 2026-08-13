@@ -7,7 +7,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-APP_NAME = "电销客户调研与话术助手"
+APP_NAME = "客户调研助手"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ENV_PATH = PROJECT_ROOT / ".env"
 LOCAL_SETTINGS_PATH = PROJECT_ROOT / "settings.local.json"
