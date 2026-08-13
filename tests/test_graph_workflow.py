@@ -17,6 +17,7 @@ from app.models.schemas import (
     CompanyFacts,
     CompetitiveAnalysis,
     CompetitorQualification,
+    CompetitorScopeConfig,
     CompetitorSearchPlan,
     CompetitorSelection,
     EvidenceItem,
@@ -291,6 +292,67 @@ def test_facade_runs_all_nine_stages_with_mocked_network_and_keeps_v1_outputs(
         CompetitiveAnalysis,
         SalesScript,
     ]
+
+
+def test_non_default_scope_runs_facade_to_report_with_strict_region_evidence(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    class ScopedFakeDeepSeek(FakeDeepSeek):
+        def complete_json(self, system: str, user: str, schema: type[Any]) -> Any:
+            if schema is CompetitorSelection:
+                self.calls.append(schema)
+                return CompetitorSelection(
+                    competitors=[
+                        CompetitorQualification(
+                            name="深圳竞品科技有限公司",
+                            reason="产品与客户群重叠",
+                            confidence=0.86,
+                            source_ids=["S011"],
+                            requested_scope="广东省 · 深圳市",
+                            matched_region="深圳市",
+                            scope_match_type="customer_case",
+                            scope_match_reason="公开案例显示其服务深圳本地客户",
+                            scope_source_ids=["S011"],
+                        )
+                    ]
+                )
+            return super().complete_json(system, user, schema)
+
+    monkeypatch.setattr(research_module, "TavilyService", FakeTavily)
+    monkeypatch.setattr(research_module, "DeepSeekService", ScopedFakeDeepSeek)
+    scope = CompetitorScopeConfig(
+        mode="province_city",
+        province="广东省",
+        city="深圳市",
+        expand_if_insufficient=False,
+    )
+    service = research_module.ResearchService(
+        _settings(tmp_path / "outputs"),
+        checkpoint_path=tmp_path / "checkpoints" / "scoped.sqlite",
+    )
+
+    outcome = service.research_company(
+        "测试设备有限公司",
+        "张总",
+        scope_config=scope,
+    )
+
+    report_payload = json.loads(
+        Path(outcome.report_json_path).read_text(encoding="utf-8")
+    )
+    qualification = report_payload["competitors"][0]["qualification"]
+    assert report_payload["competitor_scope"] == scope.model_dump(mode="json")
+    assert report_payload["requested_scope"] == "广东省 · 深圳市"
+    assert report_payload["effective_scope"] == "广东省 · 深圳市"
+    assert report_payload["scope_expansion_path"] == ["广东省 · 深圳市"]
+    assert report_payload["scope_expanded"] is False
+    assert qualification["name"] == "深圳竞品科技有限公司"
+    assert qualification["matched_region"] == "深圳市"
+    assert qualification["scope_source_ids"] == ["S011"]
+    html = Path(outcome.report_path).read_text(encoding="utf-8")
+    assert "匹配地区：" in html
+    assert "深圳市" in html
+    assert "https://example.com/source-11" in html
 
 
 def test_cancellation_before_graph_start_propagates_without_callbacks_or_report(

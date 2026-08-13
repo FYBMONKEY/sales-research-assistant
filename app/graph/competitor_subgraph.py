@@ -19,6 +19,7 @@ from app.models.schemas import (
     BusinessAnalysis,
     CompanyFacts,
     CompetitorProfile,
+    CompetitorQualification,
     CompetitorScopeConfig,
     CompetitorSelection,
     Source,
@@ -29,6 +30,7 @@ from app.prompts.research_prompts import (
     analysis_prompt,
     company_facts_prompt,
 )
+from app.services.competitor_scope_service import build_scope_tiers
 
 
 def prepare_competitor_research_node(
@@ -61,20 +63,41 @@ def _competitor_queries(
     name: str,
     current_year: int,
     scope_config: CompetitorScopeConfig,
+    qualification: CompetitorQualification | None = None,
 ) -> list[str]:
+    if scope_config.mode == "global":
+        return [
+            f'"{name}" 主营业务 产品 解决方案',
+            f'"{name}" 客户行业 客户案例',
+            f'"{name}" products solutions customers',
+            f'"{name}" case study market expansion',
+        ]
+
     queries = [
         f'"{name}" 主营业务 产品 解决方案',
         f'"{name}" 客户行业 客户案例',
         f'"{name}" {current_year} {current_year - 1} 新产品 合作 展会',
-        f'"{name}" 海外 市场拓展',
     ]
-    if scope_config.mode == "global":
-        queries.extend(
-            [
-                f'"{name}" products solutions customers',
-                f'"{name}" case study market expansion',
-            ]
+    if scope_config.mode in {"province_city", "custom"}:
+        requested_regions = build_scope_tiers(scope_config)[0].regions
+        matched_region = (
+            qualification.matched_region.strip()
+            if qualification is not None
+            else ""
         )
+        regions = (
+            [matched_region]
+            if matched_region
+            and matched_region.casefold()
+            not in {"未知", "unknown", "none", "null"}
+            else requested_regions
+        )
+        region_text = " ".join(regions)
+        queries.append(
+            f'"{name}" {region_text} 分公司 服务网点 客户案例 项目 渠道 招聘 市场覆盖'
+        )
+    else:
+        queries.append(f'"{name}" 海外 市场拓展')
     return queries
 
 
@@ -99,24 +122,32 @@ def research_competitors_node(
         context.log(
             f"正在研究竞对 {index}/{len(selection.competitors)}：{qualification.name}"
         )
-        before = len(context.sources.sources)
-        search_queries(
-            context,
-            _competitor_queries(qualification.name, current_year, scope_config),
-            raw_results,
-            qualification.name,
-        )
-        new_sources = context.sources.sources[before:]
-        extract_priority_sources(context, 7, new_sources)
-        relevant_sources = list(new_sources)
-        competitor_name_lower = qualification.name.lower()
-        for source in candidate_sources:
-            if (
-                competitor_name_lower in f"{source.title} {source.content}".lower()
-                and source not in relevant_sources
-            ):
-                relevant_sources.append(source)
         try:
+            new_sources = search_queries(
+                context,
+                _competitor_queries(
+                    qualification.name,
+                    current_year,
+                    scope_config,
+                    qualification,
+                ),
+                raw_results,
+                qualification.name,
+            )
+            extract_priority_sources(context, 7, new_sources)
+            relevant_sources = list(new_sources)
+            qualification_source_ids = {
+                *qualification.source_ids,
+                *qualification.scope_source_ids,
+            }
+            competitor_name_lower = qualification.name.lower()
+            for source in candidate_sources:
+                if (
+                    source.source_id in qualification_source_ids
+                    or competitor_name_lower
+                    in f"{source.title} {source.content}".lower()
+                ) and source not in relevant_sources:
+                    relevant_sources.append(source)
             facts = _complete_json(
                 context,
                 FACT_SYSTEM,

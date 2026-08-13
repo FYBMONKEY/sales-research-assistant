@@ -307,6 +307,40 @@ def test_one_deepseek_failure_is_isolated_and_the_next_competitor_continues(
     assert probe.completed == ["competitor_research"]
 
 
+def test_one_competitor_search_failure_is_isolated_and_next_competitor_continues(
+    tmp_path: Path,
+) -> None:
+    runtime, probe, tavily, _deepseek, events = _runtime(tmp_path)
+    original_search = tavily.search
+
+    def fail_broken_search(query: str, max_results: int = 5):
+        company_name = tavily._company_from_query(query)
+        if company_name == "Broken":
+            tavily.search_counts[company_name] += 1
+            events.append(("search", company_name))
+            raise RuntimeError("search failure sentinel for Broken")
+        return original_search(query, max_results=max_results)
+
+    tavily.search = fail_broken_search  # type: ignore[method-assign]
+
+    result = compile_competitor_subgraph().invoke(
+        _state(["Alpha", "Broken", "Gamma"]),
+        context=runtime,
+    )
+
+    assert [item["qualification"]["name"] for item in result["competitor_profiles"]] == [
+        "Alpha",
+        "Gamma",
+    ]
+    assert tavily.search_counts["Broken"] == 4
+    assert tavily.search_counts["Gamma"] == 4
+    assert any(
+        "Broken" in message and "本阶段所有 Tavily 搜索均失败" in message
+        for message in probe.logs
+    )
+    assert probe.completed == ["competitor_research"]
+
+
 def test_sources_and_profiles_round_trip_through_the_subgraph(tmp_path: Path) -> None:
     candidate = Source(
         source_id="S001",

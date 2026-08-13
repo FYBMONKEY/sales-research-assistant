@@ -3,11 +3,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.data.china_regions import ALL_PROVINCE_CITIES
 from app.models.competitor_scope import CompetitorScopeConfig, CompetitorScopeTier
 
 
 ScopeConfigInput = CompetitorScopeConfig | Mapping[str, Any] | None
+ALL_PROVINCE_CITIES = "全省"
 
 
 def validate_scope_config(value: ScopeConfigInput = None) -> CompetitorScopeConfig:

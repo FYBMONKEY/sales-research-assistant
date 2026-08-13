@@ -4,13 +4,6 @@ from typing import Any, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.data.china_regions import (
-    ALL_PROVINCE_CITIES,
-    canonical_city_name,
-    canonical_province_name,
-)
-
-
 CompetitorScopeMode: TypeAlias = Literal[
     "china",
     "global",
@@ -27,6 +20,22 @@ CompetitorScopeTierLevel: TypeAlias = Literal[
 
 MAX_CUSTOM_REGIONS = 10
 MAX_CUSTOM_REGION_LENGTH = 30
+ALL_PROVINCE_CITIES = "全省"
+
+
+def _region_validators():
+    """Load optional UI reference data only when province/city mode needs it."""
+
+    try:
+        from app.data.china_regions import (
+            canonical_city_name,
+            canonical_province_name,
+        )
+    except Exception as exc:
+        raise ValueError(
+            "本地省市数据暂不可用，请选择全国、全球或自定义区域"
+        ) from exc
+    return canonical_province_name, canonical_city_name
 
 
 class CompetitorScopeConfig(BaseModel):
@@ -83,6 +92,7 @@ class CompetitorScopeConfig(BaseModel):
     @model_validator(mode="after")
     def validate_mode_specific_fields(self) -> CompetitorScopeConfig:
         if self.mode == "province_city":
+            canonical_province_name, canonical_city_name = _region_validators()
             canonical_province = canonical_province_name(self.province)
             if canonical_province is None:
                 if not self.province:

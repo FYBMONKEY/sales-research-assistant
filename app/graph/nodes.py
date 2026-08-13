@@ -72,10 +72,12 @@ def search_queries(
     raw_results: list[dict[str, Any]],
     company_name: str,
     max_results: int = 5,
-) -> None:
+) -> list[Source]:
     """Run the existing serial Tavily search behavior for one graph stage."""
 
     successes = 0
+    collected: list[Source] = []
+    collected_ids: set[str] = set()
     for query in queries:
         context.check_cancelled()
         context.log(f"搜索：{query}")
@@ -83,7 +85,10 @@ def search_queries(
             results = context.tavily.search(query, max_results=max_results)
             context.check_cancelled()
             raw_results.extend(results)
-            context.sources.add_results(results, company_name)
+            for source in context.sources.add_results(results, company_name):
+                if source.source_id not in collected_ids:
+                    collected_ids.add(source.source_id)
+                    collected.append(source)
             successes += 1
         except ResearchCancelled:
             raise
@@ -92,6 +97,7 @@ def search_queries(
             continue
     if queries and successes == 0:
         raise RuntimeError("本阶段所有 Tavily 搜索均失败，请检查网络与 API 配置")
+    return collected
 
 
 def extract_priority_sources(
@@ -258,13 +264,15 @@ def competitor_discovery_node(
         queries = context.competitors.build_discovery_queries(
             company_name, search_plan, scope_context
         )
-        search_queries(context, queries, raw_results, company_name, max_results=6)
+        tier_sources = search_queries(
+            context, queries, raw_results, company_name, max_results=6
+        )
 
         remaining = 3 - len(confirmed)
         selection = context.competitors.select(
             company_name,
             facts,
-            context.sources.sources,
+            tier_sources,
             scope_context=scope_context,
             excluded_competitors=[item.name for item in confirmed],
             limit=remaining,
@@ -294,6 +302,7 @@ def competitor_discovery_node(
     effective_scope = searched_tiers[-1].label if searched_tiers else requested_scope
     expansion_path = [tier.label for tier in searched_tiers]
     scope_expanded = len(expansion_path) > 1
+    context.log(f"最终竞对范围：{' → '.join(expansion_path)}")
 
     context.dump(
         "competitor_candidates.json",
@@ -341,6 +350,16 @@ def competitive_analysis_node(
                     "analysis": state["business_analysis"],
                 },
                 profiles,
+                {
+                    "requested_scope": state.get(
+                        "requested_scope", "全国（中国市场）"
+                    ),
+                    "effective_scope": state.get(
+                        "effective_scope", "全国（中国市场）"
+                    ),
+                    "scope_expansion_path": state.get("scope_expansion_path", []),
+                    "scope_expanded": state.get("scope_expanded", False),
+                },
             ),
             CompetitiveAnalysis,
         )

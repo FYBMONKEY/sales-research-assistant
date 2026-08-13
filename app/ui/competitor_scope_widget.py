@@ -15,15 +15,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.data.china_regions import ALL_PROVINCE_CITIES, CHINA_PROVINCE_CITIES
+try:
+    from app.data.china_regions import ALL_PROVINCE_CITIES, CHINA_PROVINCE_CITIES
+except Exception:  # pragma: no cover - exercised in a fresh subprocess test
+    ALL_PROVINCE_CITIES = "全省"
+    CHINA_PROVINCE_CITIES = {}
+
 from app.models.schemas import CompetitorScopeConfig
 
 
 SCOPE_MODES: tuple[tuple[str, str], ...] = (
-    ("全国", "china"),
+    ("全国（中国市场，默认）", "china"),
     ("全球", "global"),
-    ("指定省市", "province_city"),
-    ("自定义", "custom"),
+    ("指定省/市", "province_city"),
+    ("自定义区域", "custom"),
 )
 
 
@@ -43,25 +48,32 @@ class CompetitorScopeWidget(QFrame):
 
         title_row = QHBoxLayout()
         title_row.setContentsMargins(0, 0, 0, 0)
-        title = QLabel("竞对搜索范围")
-        title.setObjectName("fieldLabel")
+        self.title_label = QLabel("竞争对手范围")
+        self.title_label.setObjectName("fieldLabel")
         hint = QLabel("默认全国；范围越大，调研耗时与调用量越高")
         hint.setObjectName("helperText")
-        title_row.addWidget(title)
+        title_row.addWidget(self.title_label)
         title_row.addWidget(hint)
         title_row.addStretch()
         layout.addLayout(title_row)
 
-        controls = QHBoxLayout()
-        controls.setContentsMargins(0, 0, 0, 0)
-        controls.setSpacing(10)
+        mode_row = QHBoxLayout()
+        mode_row.setContentsMargins(0, 0, 0, 0)
+        mode_row.setSpacing(0)
 
         self.mode_combo = QComboBox()
         self.mode_combo.setObjectName("scopeMode")
-        self.mode_combo.setMinimumWidth(112)
+        self.mode_combo.setMinimumWidth(196)
         for label, value in SCOPE_MODES:
             self.mode_combo.addItem(label, value)
-        controls.addWidget(self.mode_combo)
+        mode_row.addWidget(self.mode_combo)
+        mode_row.addStretch()
+        layout.addLayout(mode_row)
+
+        self.scope_fields_row = QWidget()
+        fields_layout = QHBoxLayout(self.scope_fields_row)
+        fields_layout.setContentsMargins(0, 0, 0, 0)
+        fields_layout.setSpacing(10)
 
         self.region_widget = QWidget()
         region_layout = QHBoxLayout(self.region_widget)
@@ -70,14 +82,17 @@ class CompetitorScopeWidget(QFrame):
         self.province_combo = QComboBox()
         self.province_combo.setObjectName("scopeProvince")
         self.province_combo.setMinimumWidth(150)
+        self._regions_available = bool(CHINA_PROVINCE_CITIES)
         for province in CHINA_PROVINCE_CITIES:
             self.province_combo.addItem(province, province)
+        if not self._regions_available:
+            self.province_combo.addItem("省市数据暂不可用", "")
         self.city_combo = QComboBox()
         self.city_combo.setObjectName("scopeCity")
         self.city_combo.setMinimumWidth(170)
         region_layout.addWidget(self.province_combo)
         region_layout.addWidget(self.city_combo)
-        controls.addWidget(self.region_widget)
+        fields_layout.addWidget(self.region_widget)
 
         self.custom_input = QLineEdit()
         self.custom_input.setObjectName("scopeCustomRegions")
@@ -85,20 +100,26 @@ class CompetitorScopeWidget(QFrame):
             "多个区域用逗号分隔，例如：上海、苏州、新加坡"
         )
         self.custom_input.setMinimumWidth(320)
-        controls.addWidget(self.custom_input, 1)
+        fields_layout.addWidget(self.custom_input, 1)
+        fields_layout.addStretch()
+        layout.addWidget(self.scope_fields_row)
 
+        self.expand_row = QWidget()
+        expand_layout = QHBoxLayout(self.expand_row)
+        expand_layout.setContentsMargins(0, 0, 0, 0)
+        expand_layout.setSpacing(0)
         self.expand_checkbox = QCheckBox("证据不足时扩大范围")
         self.expand_checkbox.setObjectName("scopeExpand")
         self.expand_checkbox.setChecked(True)
         self.expand_checkbox.setToolTip(
             "当前范围内找不到足够可靠竞对时，允许逐步扩大搜索范围"
         )
-        controls.addWidget(self.expand_checkbox)
-        controls.addStretch()
-        layout.addLayout(controls)
+        expand_layout.addWidget(self.expand_checkbox)
+        expand_layout.addStretch()
+        layout.addWidget(self.expand_row)
 
         self.global_warning = QLabel(
-            "全球搜索会显著增加搜索与模型调用量，任务耗时和 API 成本可能上升。"
+            "全球模式将增加英文检索，调研时间和 API 消耗可能上升。"
         )
         self.global_warning.setObjectName("scopeWarning")
         self.global_warning.setWordWrap(True)
@@ -143,6 +164,10 @@ class CompetitorScopeWidget(QFrame):
         mode = self.mode
         self.region_widget.setVisible(mode == "province_city")
         self.custom_input.setVisible(mode == "custom")
+        expandable = mode in {"province_city", "custom"}
+        self.scope_fields_row.setVisible(expandable)
+        self.expand_row.setVisible(expandable)
+        self.expand_checkbox.setVisible(expandable)
         self.global_warning.setVisible(mode == "global")
 
     def custom_regions(self) -> list[str]:
@@ -150,6 +175,8 @@ class CompetitorScopeWidget(QFrame):
         return list(dict.fromkeys(value.strip() for value in values if value.strip()))
 
     def validation_message(self) -> str:
+        if self.mode == "province_city" and not self._regions_available:
+            return "本地省市数据暂不可用，请先选择全国、全球或自定义区域。"
         if self.mode == "custom" and not self.custom_regions():
             return "请至少填写一个自定义竞对搜索区域。"
         try:

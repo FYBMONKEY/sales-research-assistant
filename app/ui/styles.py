@@ -140,6 +140,14 @@ QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled {
     background: #F0F1EF;
     border-color: @border;
 }
+QComboBox QAbstractItemView {
+    background: @surface;
+    color: @text_primary;
+    border: 1px solid @border_strong;
+    border-radius: 5px;
+    selection-background-color: @accent_soft;
+    selection-color: @text_primary;
+}
 QSpinBox { padding-right: 30px; }
 QSpinBox::up-button, QSpinBox::down-button {
     subcontrol-origin: border;
@@ -160,6 +168,43 @@ QSpinBox::up-button:hover, QSpinBox::down-button:hover { background: @accent_sof
 QSpinBox::up-button:pressed, QSpinBox::down-button:pressed { background: #DDE8E1; }
 QSpinBox::up-arrow { image: url("@spin_up_icon"); width: 10px; height: 6px; }
 QSpinBox::down-arrow { image: url("@spin_down_icon"); width: 10px; height: 6px; }
+
+QCheckBox {
+    spacing: 8px;
+    color: @text_primary;
+}
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    background: @surface;
+    border: 1px solid @border_strong;
+    border-radius: 3px;
+}
+QCheckBox::indicator:hover {
+    background: @surface_subtle;
+    border-color: @accent;
+}
+QCheckBox::indicator:checked {
+    background: @accent;
+    border: 1px solid @accent;
+    image: url("@check_icon");
+}
+QCheckBox::indicator:checked:hover {
+    background: @accent_hover;
+    border-color: @accent_hover;
+}
+QCheckBox:disabled {
+    color: @text_tertiary;
+}
+QCheckBox::indicator:disabled {
+    background: #F0F1EF;
+    border-color: @border;
+}
+QCheckBox::indicator:checked:disabled {
+    background: #AFC4B8;
+    border-color: #AFC4B8;
+    image: url("@check_icon");
+}
 
 QPushButton {
     background: @surface;
@@ -254,3 +299,4 @@ for _name in sorted(COLORS, key=len, reverse=True):
     APP_STYLESHEET = APP_STYLESHEET.replace(f"@{_name}", COLORS[_name])
 APP_STYLESHEET = APP_STYLESHEET.replace("@spin_up_icon", (_ICON_DIR / "spin-up.svg").as_posix())
 APP_STYLESHEET = APP_STYLESHEET.replace("@spin_down_icon", (_ICON_DIR / "spin-down.svg").as_posix())
+APP_STYLESHEET = APP_STYLESHEET.replace("@check_icon", (_ICON_DIR / "check.svg").as_posix())

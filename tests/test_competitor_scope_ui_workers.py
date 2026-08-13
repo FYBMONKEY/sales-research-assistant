@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -8,13 +10,16 @@ from typing import Any
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QPoint
+from PySide6.QtWidgets import QApplication, QScrollArea
 
 from app.config import AppSettings
 from app.models.schemas import CompetitorScopeConfig
 from app.ui import batch_page as batch_page_module
 from app.ui import single_page as single_page_module
 from app.ui.competitor_scope_widget import CompetitorScopeWidget
+from app.ui.main_window import MainWindow
+from app.ui.styles import APP_STYLESHEET
 from app.workers import research_worker as worker_module
 
 
@@ -41,18 +46,30 @@ def _select_data(combo, value: str) -> None:
 def test_scope_widget_builds_all_four_modes_and_links_province_city(qapp):
     widget = CompetitorScopeWidget()
 
+    assert widget.title_label.text() == "竞争对手范围"
+    assert [widget.mode_combo.itemText(index) for index in range(4)] == [
+        "全国（中国市场，默认）",
+        "全球",
+        "指定省/市",
+        "自定义区域",
+    ]
     assert widget.scope_config() == CompetitorScopeConfig(
         mode="china",
         expand_if_insufficient=True,
     )
     assert widget.region_widget.isHidden()
     assert widget.custom_input.isHidden()
+    assert widget.expand_checkbox.isHidden()
     assert widget.global_warning.isHidden()
 
     _select_data(widget.mode_combo, "global")
     assert widget.scope_config().mode == "global"
+    assert widget.global_warning.text() == (
+        "全球模式将增加英文检索，调研时间和 API 消耗可能上升。"
+    )
     assert not widget.global_warning.isHidden()
     assert widget.region_widget.isHidden()
+    assert widget.expand_checkbox.isHidden()
 
     _select_data(widget.mode_combo, "province_city")
     _select_data(widget.province_combo, "广东省")
@@ -63,6 +80,7 @@ def test_scope_widget_builds_all_four_modes_and_links_province_city(qapp):
     assert province_city.province == "广东省"
     assert province_city.city == "深圳市"
     assert not widget.region_widget.isHidden()
+    assert not widget.expand_checkbox.isHidden()
 
     _select_data(widget.province_combo, "浙江省")
     assert widget.city_combo.findData("深圳市") == -1
@@ -76,10 +94,60 @@ def test_scope_widget_builds_all_four_modes_and_links_province_city(qapp):
     assert custom.custom_regions == ["上海", "苏州", "新加坡"]
     assert custom.expand_if_insufficient is False
     assert not widget.custom_input.isHidden()
+    assert not widget.expand_checkbox.isHidden()
     assert widget.validation_message() == ""
 
     widget.custom_input.clear()
     assert "至少填写一个" in widget.validation_message()
+
+
+def test_scope_controls_fit_inside_the_minimum_main_window(qapp):
+    qapp.setStyleSheet(APP_STYLESHEET)
+    window = MainWindow()
+    window.resize(860, 600)
+    window.show()
+
+    try:
+        qapp.processEvents()
+        assert window.width() == 860
+        for page_index, page in (
+            (0, window.single_page),
+            (1, window.batch_page),
+        ):
+            window.navigate(page_index)
+            scroll = page.findChild(QScrollArea, "pageScroll")
+            assert scroll is not None
+            viewport = scroll.viewport()
+
+            for mode, controls in (
+                (
+                    "province_city",
+                    (
+                        page.scope_widget.mode_combo,
+                        page.scope_widget.province_combo,
+                        page.scope_widget.city_combo,
+                        page.scope_widget.expand_checkbox,
+                    ),
+                ),
+                (
+                    "custom",
+                    (
+                        page.scope_widget.mode_combo,
+                        page.scope_widget.custom_input,
+                        page.scope_widget.expand_checkbox,
+                    ),
+                ),
+            ):
+                _select_data(page.scope_widget.mode_combo, mode)
+                qapp.processEvents()
+                for control in controls:
+                    assert control.isVisible()
+                    left = control.mapTo(viewport, QPoint(0, 0)).x()
+                    assert left >= 0
+                    assert left + control.width() <= viewport.width()
+    finally:
+        window.close()
+        qapp.processEvents()
 
 
 def test_scope_widget_round_trips_config_and_disables_every_control(qapp):
@@ -108,6 +176,51 @@ def test_scope_widget_round_trips_config_and_disables_every_control(qapp):
     widget.set_controls_enabled(True)
     assert widget.isEnabled()
     assert widget.mode_combo.isEnabled()
+
+
+def test_main_window_starts_when_local_region_data_import_fails():
+    script = r'''
+import importlib.abc
+import os
+import sys
+
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+
+class BlockRegionData(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "app.data" or fullname.startswith("app.data."):
+            raise ImportError("region data failure sentinel")
+        return None
+
+sys.meta_path.insert(0, BlockRegionData())
+
+from PySide6.QtWidgets import QApplication
+from app.ui.main_window import MainWindow
+
+app = QApplication([])
+window = MainWindow()
+widget = window.single_page.scope_widget
+index = widget.mode_combo.findData("province_city")
+widget.mode_combo.setCurrentIndex(index)
+assert window is not None
+assert widget.province_combo.currentText() == "省市数据暂不可用"
+assert widget.validation_message() == "本地省市数据暂不可用，请先选择全国、全球或自定义区域。"
+window.close()
+'''
+    env = os.environ.copy()
+    env["QT_QPA_PLATFORM"] = "offscreen"
+
+    completed = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
 class _Signal:
